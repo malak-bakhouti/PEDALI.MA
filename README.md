@@ -1,267 +1,221 @@
-# PEDALI.MA
+# RoadVisionAI
 
-Big Data platform for a shared mobility service.
+**AI-powered road inspection and maintenance decision-support platform**
 
-## Academic context
+*General Directorate of Roads — Ministry of Equipment and Water, Kingdom of Morocco*
+*Fourth-year engineering internship project — Digital Development and Information Systems, EMSI Rabat*
 
-| | |
+## Overview
+
+RoadVisionAI is a functional prototype designed to assist road engineers in
+pavement inspection and maintenance decision-making.
+
+The platform analyzes road-inspection images using YOLO11, detects and
+localizes pavement defects, estimates their severity, and computes an internal
+simplified pavement-condition indicator.
+
+It also presents the DGR visual-assessment rating separately and generates
+preliminary, source-grounded maintenance recommendations that must be
+validated, modified, or rejected by a road engineer.
+
+> RoadVisionAI is a decision-support tool. It does not replace engineering
+> expertise or produce an official DGR or ASTM pavement-condition rating.
+
+## Project status
+
+> **Status: Functional prototype**
+
+The following components are currently integrated:
+
+**Inspection and analysis**
+
+- Authentication and role-based access control
+- Inspection creation and management
+- Multiple-image upload
+- Controlled addition and removal of frames after analysis
+- Asynchronous image analysis
+- Analysis re-run with versioned results — previous versions are kept
+- YOLO11 pavement-defect detection
+- Bounding-box visualization
+- Detection confidence and estimated severity
+
+**Assessment and recommendation**
+
+- Internal simplified pavement-condition indicator
+- Separate DGR visual-assessment rating
+- Rule-based preliminary maintenance recommendations
+- RAG-based technical-source retrieval
+- Recommendation traceability, bound to the analysis it came from
+- Engineer validation, modification, or rejection
+
+**Administration and reporting**
+
+- Role-specific dashboards (administrator, inspection agent, road engineer)
+- User administration
+- Road-section reference data with archiving and restoration
+- AI model registry with promotion to production
+- Audit log
+- PDF report generation and download
+
+**Technical stack**
+
+- Angular frontend and FastAPI backend
+- PostgreSQL/PostGIS and MinIO integration
+- ChromaDB vector index for technical references
+- Docker Compose environment
+
+Business validation, extended model evaluation, and production deployment
+remain to be completed.
+
+---
+
+## Main workflow
+
+```mermaid
+flowchart TD
+    A[Road inspection images] --> B[YOLO11 detection]
+    B --> C[Defect type and severity]
+    C --> D[Frame review by agent or administrator]
+    D --> E[Condition assessment]
+    E --> F[Rule Engine]
+    F --> G[RAG source retrieval]
+    G --> H[Preliminary recommendation]
+    H --> I[Validation, modification or rejection by engineer]
+    I --> J[Maintenance plan — created as a draft]
+    J --> K[PDF report]
+```
+
+Frames can be added or removed before a decision is made; results are then
+marked as requiring re-computation. Once the engineer has decided, or once a
+maintenance plan exists, frames are locked.
+
+The maintenance plan produced after validation starts as a **draft**. Reports
+generated from a draft plan carry a provisional marking.
+
+---
+
+## Roles and permissions
+
+| Role | Permissions |
 |---|---|
-| Type | Academic mini project |
-| Module | Big Data |
-| Professor | Prof. Samiya QANOUNE |
-| School | EMSI Rabat - 5th year, Computer Science and Networks Engineering, Digital Development and Information Systems |
-| Academic year | 2026 - 2027 |
-| Authors | Malak Bakhouti ([@malak-bakhouti](https://github.com/malak-bakhouti)) and Mohamed EL-GHAZOUI ([@Med-EL-GHAZOUI](https://github.com/Med-EL-GHAZOUI)) |
-| Report (in French) | [docs/Rapport_Mini_Projet_PEDALI.pdf](docs/Rapport_Mini_Projet_PEDALI.pdf) |
+| **Inspection agent** | Creates inspections, uploads images, starts analyses, deletes their own inspections before analysis |
+| **Road engineer** | Reviews results, validates, modifies or rejects recommendations, generates reports |
+| **Administrator** | All of the above, plus user administration, reference data, AI model registry, audit log |
 
-## Project description
+Permissions are computed server-side and reflected by the interface. Hiding a
+button is a convenience; the API enforces the rule.
 
-Pedali.ma is a fictional bike, e-bike and scooter sharing service, deployed in four Moroccan cities
-(Casablanca, Rabat, Marrakech, Tangier) with 400 stations. Each trip produces events (reservation,
-unlock, end of trip, cancellation, breakdown) that arrive continuously and in large volume.
+---
 
-This project builds the full data pipeline, from ingestion to analysis:
+## Prerequisites
 
-- **Ingestion**: a Kafka producer replays or simulates the event stream (late events, duplicates and breakdowns included).
-- **Distributed processing**: Apache Spark on a cluster (1 Master, 2 Workers) with RDDs, DataFrames, Spark SQL and UDFs.
-- **Streaming**: Spark Structured Streaming reads the Kafka topic, with a watermark to handle late events.
-- **Layered storage**: MinIO (S3) data lake organised in Bronze (raw), Silver (clean) and Gold (indicators)
-  in Delta Lake format, with restart after a stop thanks to checkpoints.
-- **Graph analysis**: the station network is modelled with GraphFrames and GraphX (degrees, net balance, PageRank,
-  corridors) to find the stations that need rebalancing.
-
-```
-Producer  ->  Kafka  ->  Spark Structured Streaming  ->  MinIO : Bronze -> Silver -> Gold (Delta)
-(events)    (topic trips)                                                       |
-                                                              GraphFrames / GraphX (network analysis)
-```
-
-| Milestone | Content | Report (in French) |
-|---|---|---|
-| Milestone 1 | Parts 1 to 3: environment, RDDs, DataFrames / SQL / UDF, Parquet export | [docs/rapport_jalon1.pdf](docs/rapport_jalon1.pdf) |
-| Milestone 2 | Parts 4 to 6: Kafka streaming, Bronze / Silver / Gold pipeline (Delta), graphs | [docs/rapport_jalon2.pdf](docs/rapport_jalon2.pdf) |
-
-Technologies: Apache Spark 3.5, Kafka (KRaft), Delta Lake, MinIO, GraphFrames, GraphX (Scala), Docker Compose, Jupyter, Python 3.11.
-
-Repository layout: `data/` (data generation and validation), `producer/` (Kafka producer), `pipeline/` (Spark jobs),
-`graphframes/` and `graphx/` (graphs), `notebooks/` (Jupyter), `docker/` (cluster), `tests/`, `reports/` (execution evidence) and `docs/`.
-
-## Key results
-
-| Result | Value |
+| Software | Version |
 |---|---|
-| Events processed | 50,000 (1,003 duplicates removed, 14,880 completed trips) |
-| Same revenue calculation | RDD 985 ms, DataFrame 581 ms, Spark SQL 477 ms |
-| Streaming vs batch reference | 2 completed trips of difference out of 14,880 (events more than 10 min late) |
-| Stop and restart test | 16,000 events, no loss and no duplicate |
-| Station graph | 400 stations, 11,484 edges |
-| Hidden scenarios found | 4 / 4: emptying station S-CAS-005, tourist loop in Marrakech, commuter flows, faulty vehicle V-SC-0666 |
+| Docker Engine | 24.0 or later |
+| Docker Compose | v2 |
+| Git | any |
 
-## Team organisation
+A Google Gemini API key is required for recommendation wording. Without a valid
+key, the platform produces a deterministic fallback justification: computed
+values are unchanged, only the wording differs.
 
-The project is done by two people, with separate roles. `main` is the reference branch and holds the final version.
-The branches `personne1`, `personne2`, `jalon1` and `jalon2` are snapshots (all at the same commit of 6 December 2026, an ancestor of `main`):
-they are no longer updated and do not contain the latest fixes. Each member's work can be followed in the task lists
-and in the commit prefixes (`Partie N (P1)` / `Partie N (P2)`).
+---
 
-| | Person 1 | Person 2 |
-|---|---|---|
-| Role | Data Engineering | Data Analytics |
-| Scope | Infrastructure, Kafka, Spark, streaming, storage | Data, validation, GraphFrames, GraphX, visualisation |
-| Task list (in French) | [docs/personne1/TACHES.md](docs/personne1/TACHES.md) | [docs/personne2/TACHES.md](docs/personne2/TACHES.md) |
-
-## Git workflow
-
-1. Commits prefixed by part and role: `Partie N (P1): ...` or `Partie N (P2): ...`.
-2. Shared code is merged into `main` after review by the other member.
-3. Schemas, column names and MinIO paths are defined together (see `docs/`).
-4. Unit tests: `pip install -r requirements-dev.txt && pytest` (also run by GitHub Actions CI).
-
-## Getting started
+## Installation
 
 ```bash
-cd docker
-cp .env.example .env     # then replace the CHANGER_MOI values (required); if ports 9000/9001 are taken: MINIO_API_PORT=9010, MINIO_CONSOLE_PORT=9011
-docker compose -f docker-compose.yml -f docker-compose.storage.yml up -d --build
-bash ../tests/check_storage.sh      # 7 checks (MinIO, lake bucket, Jupyter, Spark)
+git clone <repository-url> roadvisionai
+cd roadvisionai
+cp .env.example .env
+# edit .env — see the installation guide
+docker compose up -d --build
+docker compose exec backend alembic upgrade head
 ```
 
-Interfaces: Spark Master http://localhost:8080 - Jupyter http://localhost:8888 - MinIO console as set in `.env`.
+Create the first administrator — no account exists on a fresh database:
 
-## Compatible versions
+```bash
+docker compose exec backend python scripts/create_admin.py \
+    --username <username> --email <address>
+```
 
-| Component | Version |
+The password is prompted without echo.
+
+The interface is then available at `http://localhost`.
+
+Full instructions, including AI model registration, technical-reference
+ingestion and environment recovery, are in the installation guide.
+
+---
+
+## Documentation
+
+| Document | Path |
 |---|---|
-| Spark / PySpark | 3.5.3 (Scala 2.12) |
-| Python (Master, Workers, Jupyter) | 3.11 |
-| Kafka | 3.8.0 (KRaft mode) |
-| Delta Lake | 3.2 |
-| GraphFrames | 0.10.0 |
-| hadoop-aws (S3A) | 3.3.4 |
-| MinIO | Chainguard image |
+| Installation guide | [`docs/GUIDE_INSTALLATION.md`](docs/GUIDE_INSTALLATION.md) |
+| User guide | [`docs/GUIDE_UTILISATION.md`](docs/GUIDE_UTILISATION.md) |
 
-## Documentation (in French)
+---
 
-- [Part 1 - Environment](docs/partie1_environnement.md)
-- [Data schema](docs/schema_donnees.md)
-- [Cluster: DAG, stages, RDDs](docs/partie_cluster_dag.md)
-- Parts 4 to 6 (streaming, Delta Lake, graphs): see [the milestone 2 report](docs/rapport_jalon2.pdf), the docstrings in `pipeline/` and `graphframes/`, and the evidence in `reports/`
-- [Mini project report (PDF)](docs/Rapport_Mini_Projet_PEDALI.pdf)
-- [Demo scenario for the oral presentation](docs/soutenance_demo.md)
+## Testing
 
-## Milestone 1 (Parts 1 to 3)
-
-Data in the format of the assignment (see [schema](docs/schema_donnees.md)); report: [docs/rapport_jalon1.pdf](docs/rapport_jalon1.pdf).
+Automated tests live in `backend/tests/`. They run against a real PostgreSQL
+instance and a fake storage backend.
 
 ```bash
-python data/generate_stations.py && python producer/producer.py --mode file --n 50000
-bash scripts/load_history.sh                       # history -> s3a://lake/bronze/history/
-# notebooks to run in Jupyter (http://localhost:8888): 01, 02, 02b, 03, 03b
+cd backend
+uv sync
+POSTGRES_HOST=<host> .venv/bin/pytest tests/
 ```
 
-## Milestone 2 (Parts 4 to 6)
+Tests covering the administrator bootstrap script have been executed and pass.
+The remaining suites have not been re-run against the current codebase and
+should be verified before relying on them.
 
-```bash
-# Part 4: Kafka streaming (console, Bronze JSON, counts, watermark) - the producer sends in parallel
-python producer/producer.py --mode kafka --bootstrap kafka:9092 --n 50000 --limit 9000 --rate 150     # in Jupyter
-python pipeline/part4_streaming.py --seconds 100
-python tests/check_watermark.py                    # event 15 min late
-# Part 5: Bronze / Silver / Gold pipeline (Delta) and stop / restart test
-python pipeline/medallion.py --seconds 300
-python tests/check_pipeline_restart.py             # ~10 min: stop, 2 min of production, restart
-# Part 6: graphs
-python graphframes/graph_analysis.py               # GraphFrames + exports (s3a://lake/gold/graph_export, graph_analysis)
-bash scripts/run_graphx.sh                         # GraphX (Scala) in spark-shell
-python graphframes/plot_network.py Marrakech Casablanca
-```
+---
 
-Report: [docs/rapport_jalon2.pdf](docs/rapport_jalon2.pdf).
+## Internal pavement-condition indicator — scope and limits
 
-## Extras: course concepts not covered by the milestones
+The indicator shown as *PCI interne simplifié* is computed by this prototype
+from detection counts, estimated severity, and internal weights. It is
+expressed on a 0–100 scale for readability.
 
-Scripts added to apply the course concepts that were not used in parts 1 to 6.
+**It is not**:
 
-| Script | Course chapter | Concepts |
-|---|---|---|
-| `pipeline/rdd_complements.py` | RDDs | accumulators, broadcast variable, `parallelize`, `flatMap`, `groupByKey`, `sortByKey`, `sortBy`, `mapPartitions`, `join`, `leftOuterJoin`, `countByValue`, `lookup`, `reduce`, `foreach`, `persist`, `getNumPartitions`, `saveAsTextFile` |
-| `pipeline/df_complements.py` | Spark SQL | `Row`, DataFrame from an RDD of `Row`, `describe`, `drop`, `withColumnRenamed`, `where`, `distinct` |
-| `graphframes/graph_complements.py` | GraphFrames | subgraphs (`filterVertices`, `filterEdges`, `dropIsolatedVertices`), `degrees`, `bfs`, `triangleCount`, `labelPropagation` |
-| `graphx/GraphComplements.scala` | GraphX and Dataset | typed Dataset (`case class`), `triplets` view, `subgraph`, `reverse`, `joinVertices`, `collectNeighborIds`, `triangleCount`, `GraphLoader` |
+- an official DGR pavement-condition rating;
+- an ASTM D6433 PCI computation;
+- a substitute for on-site inspection.
 
-```bash
-python pipeline/rdd_complements.py                 # or locally: --local data
-python pipeline/df_complements.py                  # or locally: --local data
-python graphframes/graph_complements.py            # after graph_analysis.py
-bash scripts/run_graphx_complements.sh             # GraphX (Scala) in spark-shell
-```
+The DGR visual-assessment rating (0/1/2 per damage family) is presented
+separately, and is likewise computed by the prototype for guidance only.
 
-The program output, comments and reports are in French.
+Both figures are subject to review by a qualified road engineer.
 
-## Dashboard
+---
 
-A Streamlit dashboard shows the main indicators: revenue and events per city, activity by hour and by day,
-a map of the stations coloured by net balance, the stations to rebalance with the nearest stations that can send
-vehicles, and the vehicles with the most breakdowns.
+## Demonstration data
 
-![Dashboard overview](screenshots/dashboard_overview.png)
+`infrastructure/postgres/init/05_seed_gis.sql` contains approximate,
+unofficial geographic data built from public road axes. It does not constitute
+a reference validated by the DGR, and exists only so that the map has something
+to display on a fresh installation.
 
-![Rebalancing tab](screenshots/dashboard_rebalancing.png)
+The actual DGR reference data must be imported separately, through
+**Administration → Road sections** or the `POST /api/road-sections` endpoint.
 
-```bash
-pip install -r dashboard/requirements.txt
-python producer/producer.py --mode file --n 50000     # local data: data/trips_history.jsonl
-streamlit run dashboard/app.py
-```
+---
 
-In the sidebar, the `local` source reads the files in `data/`. The `minio` source reads the Silver layer and the graph
-results from the data lake. It needs the Docker cluster to be running and the pipeline (`pipeline/medallion.py`,
-`graphframes/graph_analysis.py`) to have been run; the MinIO user, password and port are read from `docker/.env`.
+## Security
 
-## Real-time rebalancing alerts
+The repository must remain **private**. It must never contain passwords, API
+keys, `.env` files, personal data, confidential operational imagery, or
+database dumps.
 
-`pipeline/realtime_alerts.py` reads the Kafka stream with Structured Streaming and computes, for each station, the net
-balance (arrivals - departures) over a 24-hour sliding window with a 1-hour step. A station is in **alert** when the
-balance reaches 30 % of its capacity and in **urgency** at 50 % (the same thresholds as the batch analysis).
-Alerts are written to a Delta table (`s3a://lake/gold/station_alerts`) with idempotent writes per micro-batch.
+---
 
-On the 50,000 events, S-CAS-005 (the emptying station) is in urgency in 698 windows, almost all the time; the next
-station is in alert in 190 windows, which comes from normal daily variations.
+## License and ownership
 
-```bash
-python pipeline/realtime_alerts.py --seconds 600      # in Jupyter, with the Kafka producer
-python pipeline/realtime_alerts.py --local data       # without Kafka: replays data/trips_history.jsonl as a file stream
-```
+Internship project carried out for the General Directorate of Roads, Ministry
+of Equipment and Water, Kingdom of Morocco.
 
-## Demand forecasting (Spark MLlib)
-
-`pipeline/demand_forecast.py` predicts the number of departures per station and per hour. Features: hour, day of the
-week, weekend, city, zone type, capacity and the station's historical average at that hour. The model is trained on
-the first 23 days and tested on the last 7 days, then used to forecast the next day (`s3a://lake/gold/demand_forecast`).
-
-| Model | RMSE | MAE |
-|---|---|---|
-| Historical average (reference) | 0.2188 | 0.0889 |
-| Linear regression | 0.2183 | 0.0892 |
-| Random forest | 0.2176 | 0.0892 |
-
-The random forest is the best model, but only slightly better than the historical average (81 % of its importance
-comes from this feature). The generated data has no other pattern to learn: real data with weather and holidays would
-make the model more useful. The forecast still finds the commuter flows: residential stations have 21.9 departures
-expected at 8 am and 8.3 at 6 pm, business districts 4.0 and 17.4.
-
-```bash
-python pipeline/demand_forecast.py                    # in Jupyter, reads the Silver layer
-python pipeline/demand_forecast.py --local data       # locally, from data/trips_history.jsonl
-```
-
-## Truck route optimisation
-
-`routing/truck_route.py` plans the route of the rebalancing truck in each city. The truck leaves the main station
-(depot), picks up the extra vehicles in the stations that fill up, drops them in the stations that empty, and comes back.
-The quantity per station is its daily net balance times the horizon (2 days by default), and the load must stay
-between 0 and the truck capacity (30 vehicles). The methods come from the course *Problèmes complexes et recherche
-heuristique* (Prof. Michel SYSKA, Master MIAGE IA2): nearest neighbour (greedy), 2-opt descent, simulated annealing
-and tabu search, with a minimum spanning tree (Prim) as a lower bound.
-
-| City | Stops | Greedy | 2-opt | Simulated annealing | Tabu search | Lower bound (MST) |
-|---|---|---|---|---|---|---|
-| Casablanca | 44 | 84.42 km | 68.96 km | **60.84 km** | 62.71 km | 49.63 km |
-| Marrakech | 37 | 54.12 km | **51.90 km** | **51.90 km** | **51.90 km** | 42.19 km |
-| Rabat | 32 | 63.03 km | 51.96 km | **50.10 km** | **50.10 km** | 43.14 km |
-| Tangier | 37 | 68.30 km | 59.57 km | **57.12 km** | 57.92 km | 47.13 km |
-
-The best routes are 4 % (Marrakech) to 28 % (Casablanca) shorter than the greedy one and at most 23 % above the optimum. No route breaks the
-truck capacity. In Casablanca, the truck first collects vehicles until it is full, then drops 23 of them at S-CAS-005.
-Distances are straight-line distances between stations.
-
-```bash
-python routing/truck_route.py --all                   # needs data/trips_history.jsonl
-python routing/truck_route.py --city Casablanca --horizon 3 --capacity 40
-```
-
-The route is also shown on a map in the dashboard (tab *Tournee du camion*).
-
-![Truck route tab](screenshots/dashboard_truck_route.png)
-
-## Future work
-
-| Idea | What it adds |
-|---|---|
-| Breakdown prediction | Classify vehicles at risk from their history (the faulty vehicle V-SC-0666 shows the data allows it) |
-| Real road distances | Use the street network (OpenStreetMap) instead of straight-line distances for the truck route, and several trucks per city |
-| More realistic data | Replay the project with the official producer and stations, real OpenStreetMap coordinates (some generated stations are in the sea), weather and public holidays |
-| Scaling up | Test with millions of events on a larger cluster, deploy on Kubernetes or in the cloud, schedule batch jobs with Airflow |
-| Data quality | Automatic checks before the Silver layer (negative price, zero duration, unknown station) with Great Expectations |
-
-## Evidence (`reports/` folder)
-
-| Deliverable | File |
-|---|---|
-| Milestone 1: explain(True), validation, RDD DAG | `jalon1_*.txt`, `rdd_dag_stages.txt` |
-| Part 4: console sink, Bronze JSON, watermark | `streaming_part4_console.txt`, `streaming_part4_bronze_minio.txt`, `streaming_watermark_demo.txt` |
-| Part 5: Bronze / Silver / Gold layers in MinIO | `pipeline_minio_layers.txt` |
-| Part 5: DESCRIBE HISTORY of Gold, Silver and Gold samples | `pipeline_gold_evidence.txt` |
-| Part 5: `kafka-consumer-groups.sh --describe` | `kafka_consumer_groups.txt` |
-| Part 5: stop / restart with no loss and no duplicate | `pipeline_restart_output.txt`, `pipeline_full_run_progress.txt` |
-| Part 6: GraphFrames, GraphX, comparison, exports | `graphframes_output.txt`, `graphx_output.txt`, `graph_comparison.txt`, `graph_analysis_minio.txt` |
-| Part 6: network maps | `screenshots/jalon2_reseau_marrakech.png`, `screenshots/jalon2_reseau_casablanca.png` |
+Developed by Malak Bakhouti — EMSI Rabat.
