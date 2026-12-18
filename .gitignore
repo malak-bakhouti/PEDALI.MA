@@ -5,6 +5,13 @@ __pycache__/
 spark-warehouse/
 data/trips_history.jsonl
 
+# Sorties des scripts lances avec --local
+data/stream_chunks/
+data/station_alerts/
+data/checkpoints_alerts/
+data/demand_forecast/
+data/ca_par_ville_rdd/
+
 # Fichiers générés par LaTeX
 docs/rapport/build/
 docs/rapport/*.aux

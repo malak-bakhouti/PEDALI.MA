@@ -177,15 +177,50 @@ In the sidebar, the `local` source reads the files in `data/`. The `minio` sourc
 results from the data lake. It needs the Docker cluster to be running and the pipeline (`pipeline/medallion.py`,
 `graphframes/graph_analysis.py`) to have been run; the MinIO user, password and port are read from `docker/.env`.
 
+## Real-time rebalancing alerts
+
+`pipeline/realtime_alerts.py` reads the Kafka stream with Structured Streaming and computes, for each station, the net
+balance (arrivals - departures) over a 24-hour sliding window with a 1-hour step. A station is in **alert** when the
+balance reaches 30 % of its capacity and in **urgency** at 50 % (the same thresholds as the batch analysis).
+Alerts are written to a Delta table (`s3a://lake/gold/station_alerts`) with idempotent writes per micro-batch.
+
+On the 50,000 events, S-CAS-005 (the emptying station) is in urgency in 698 windows, almost all the time; the next
+station is in alert in 190 windows, which comes from normal daily variations.
+
+```bash
+python pipeline/realtime_alerts.py --seconds 600      # in Jupyter, with the Kafka producer
+python pipeline/realtime_alerts.py --local data       # without Kafka: replays data/trips_history.jsonl as a file stream
+```
+
+## Demand forecasting (Spark MLlib)
+
+`pipeline/demand_forecast.py` predicts the number of departures per station and per hour. Features: hour, day of the
+week, weekend, city, zone type, capacity and the station's historical average at that hour. The model is trained on
+the first 23 days and tested on the last 7 days, then used to forecast the next day (`s3a://lake/gold/demand_forecast`).
+
+| Model | RMSE | MAE |
+|---|---|---|
+| Historical average (reference) | 0.2188 | 0.0889 |
+| Linear regression | 0.2183 | 0.0892 |
+| Random forest | 0.2176 | 0.0892 |
+
+The random forest is the best model, but only slightly better than the historical average (81 % of its importance
+comes from this feature). The generated data has no other pattern to learn: real data with weather and holidays would
+make the model more useful. The forecast still finds the commuter flows: residential stations have 21.9 departures
+expected at 8 am and 8.3 at 6 pm, business districts 4.0 and 17.4.
+
+```bash
+python pipeline/demand_forecast.py                    # in Jupyter, reads the Silver layer
+python pipeline/demand_forecast.py --local data       # locally, from data/trips_history.jsonl
+```
+
 ## Future work
 
 | Idea | What it adds |
 |---|---|
-| Real-time rebalancing alerts | Compute the net balance inside the streaming pipeline and raise an alert as soon as a station drops below a threshold |
-| Demand forecasting with Spark MLlib | Predict demand per station and per hour, to rebalance before a station is empty |
 | Breakdown prediction | Classify vehicles at risk from their history (the faulty vehicle V-SC-0666 shows the data allows it) |
 | Truck route optimisation | Order the rebalancing stops with a travelling salesman heuristic (simulated annealing, tabu search) |
-| More realistic data | Replay the project with the official producer and stations, real OpenStreetMap coordinates, weather and public holidays |
+| More realistic data | Replay the project with the official producer and stations, real OpenStreetMap coordinates (some generated stations are in the sea), weather and public holidays |
 | Scaling up | Test with millions of events on a larger cluster, deploy on Kubernetes or in the cloud, schedule batch jobs with Airflow |
 | Data quality | Automatic checks before the Silver layer (negative price, zero duration, unknown station) with Great Expectations |
 
