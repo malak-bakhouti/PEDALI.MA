@@ -18,7 +18,9 @@ RUN set -e; cd /usr/local/spark/jars; \
       org/apache/commons/commons-pool2/2.11.1/commons-pool2-2.11.1.jar \
       io/graphframes/graphframes-spark3_2.12/0.10.0/graphframes-spark3_2.12-0.10.0.jar \
       io/graphframes/graphframes-graphx-spark3_2.12/0.10.0/graphframes-graphx-spark3_2.12-0.10.0.jar ; do \
-        curl -fsSL -O "$MVN/$p"; \
+        echo "telechargement de $(basename $p)"; \
+        curl -fSL --retry 10 --retry-delay 5 --retry-all-errors --connect-timeout 30 \
+             --speed-limit 10000 --speed-time 60 -o "$(basename $p)" "$MVN/$p"; \
     done
 RUN pip install --no-cache-dir delta-spark==3.2.0 graphframes-py==0.10.0 kafka-python==2.0.2 matplotlib
 ENV PYSPARK_PYTHON=/opt/conda/bin/python \
