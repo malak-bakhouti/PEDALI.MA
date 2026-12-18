@@ -12,11 +12,15 @@ import math
 import os
 from pathlib import Path
 
+import sys
+
 import pandas as pd
 import pydeck as pdk
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "routing"))
+import truck_route as tr
 CITIES = ["Casablanca", "Marrakech", "Rabat", "Tanger"]
 
 st.set_page_config(page_title="PEDALI.MA", layout="wide")
@@ -147,8 +151,8 @@ ended = trips[(trips["status"] == "ENDED") & trips["end_station"].notna()]
 st.title("PEDALI.MA - Tableau de bord")
 st.caption(f"Source : {source} - {len(trips):,} evenements sans doublon".replace(",", " "))
 
-overview, activity, network, rebalancing, faults = st.tabs(
-    ["Vue d'ensemble", "Activite", "Carte des stations", "Reequilibrage", "Pannes"])
+overview, activity, network, rebalancing, route_tab, faults = st.tabs(
+    ["Vue d'ensemble", "Activite", "Carte des stations", "Reequilibrage", "Tournee du camion", "Pannes"])
 
 with overview:
     c1, c2, c3, c4 = st.columns(4)
@@ -233,6 +237,55 @@ with rebalancing:
             details = pd.json_normalize(rec["detail"].apply(json.loads))
             st.dataframe(pd.concat([rec[["city", "entity", "value"]].reset_index(drop=True), details], axis=1),
                          width="stretch", hide_index=True)
+
+@st.cache_data
+def plan_route(balances, city, horizon, capacity, start_load):
+    pb = tr.Problem(balances, city, horizon, capacity, start_load)
+    greedy = tr.nearest_neighbour(pb)
+    routes = {"plus proche voisin (glouton)": greedy, "descente 2-opt": tr.two_opt(pb, greedy),
+              "recherche tabou": tr.tabu_search(pb, greedy),
+              "recuit simule": tr.simulated_annealing(pb, greedy, seed=0)}
+    rows = [{"methode": n, "distance (km)": round(pb.evaluate(r)[0], 2), "velos hors capacite": pb.evaluate(r)[1]}
+            for n, r in routes.items()]
+    best = min(routes.values(), key=pb.cost)
+    stops = [{"ordre": 0, "station": pb.ids[0], "action": "depart du depot", "velos": 0, "charge": pb.start_load,
+              "lat": pb.coords[0][0], "lon": pb.coords[0][1]}]
+    for k, (st_idx, load) in enumerate(zip(best, pb.loads(best)), 1):
+        q = int(pb.qty[st_idx])
+        stops.append({"ordre": k, "station": pb.ids[st_idx], "action": "recuperer" if q > 0 else "deposer",
+                      "velos": abs(q), "charge": load, "lat": pb.coords[st_idx][0], "lon": pb.coords[st_idx][1]})
+    return pd.DataFrame(rows), pd.DataFrame(stops), round(tr.mst_lower_bound(pb), 2), pb.n
+
+
+with route_tab:
+    st.subheader("Tournee du camion de reequilibrage")
+    st.caption("Le camion part de la gare principale, recupere les velos en trop et les depose dans les stations "
+               "qui en manquent, sans depasser sa capacite. Methodes du cours de recherche heuristique.")
+    c1, c2, c3 = st.columns(3)
+    route_city = c1.selectbox("Ville", [c for c in CITIES if c in cities] or CITIES, key="route_city")
+    horizon = c2.slider("Desequilibre a corriger (jours)", 1, 3, 2)
+    capacity = c3.slider("Capacite du camion (velos)", 15, 50, 30, 5)
+    balances = bal.set_index("station_id")[["city", "latitude", "longitude", "solde_jour"]]
+    methods, stops, bound, n_stops = plan_route(balances, route_city, horizon, capacity, min(10, capacity))
+    best_km = methods["distance (km)"].min()
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Stations a visiter", n_stops)
+    m2.metric("Meilleure tournee", f"{best_km} km")
+    m3.metric("Borne inferieure (arbre couvrant)", f"{bound} km", help="Aucune tournee ne peut etre plus courte")
+    st.dataframe(methods, width="stretch", hide_index=True)
+    path = stops[["lon", "lat"]].values.tolist() + [stops[["lon", "lat"]].values.tolist()[0]]
+    stops["color"] = stops["action"].map({"recuperer": [40, 150, 70, 220], "deposer": [200, 40, 40, 220]}).apply(
+        lambda c: c if isinstance(c, list) else [30, 30, 30, 255])
+    st.pydeck_chart(pdk.Deck(
+        map_style=None,
+        initial_view_state=pdk.ViewState(latitude=stops["lat"].mean(), longitude=stops["lon"].mean(), zoom=11),
+        layers=[pdk.Layer("PathLayer", [{"path": path}], get_path="path", get_color=[60, 90, 200, 180],
+                          width_min_pixels=3),
+                pdk.Layer("ScatterplotLayer", stops, get_position=["lon", "lat"], get_fill_color="color",
+                          get_radius=120, pickable=True)],
+        tooltip={"text": "{ordre}. {station}\n{action} {velos} velo(s)\ncharge du camion : {charge}"}))
+    st.caption("Vert : le camion recupere des velos. Rouge : il en depose. Noir : depot.")
+    st.dataframe(stops.drop(columns=["lat", "lon", "color"]), width="stretch", hide_index=True)
 
 with faults:
     st.subheader("Vehicules avec le plus de pannes signalees")

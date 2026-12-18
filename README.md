@@ -214,12 +214,41 @@ python pipeline/demand_forecast.py                    # in Jupyter, reads the Si
 python pipeline/demand_forecast.py --local data       # locally, from data/trips_history.jsonl
 ```
 
+## Truck route optimisation
+
+`routing/truck_route.py` plans the route of the rebalancing truck in each city. The truck leaves the main station
+(depot), picks up the extra vehicles in the stations that fill up, drops them in the stations that empty, and comes back.
+The quantity per station is its daily net balance times the horizon (2 days by default), and the load must stay
+between 0 and the truck capacity (30 vehicles). The methods come from the course *Problèmes complexes et recherche
+heuristique* (Prof. Michel SYSKA, Master MIAGE IA2): nearest neighbour (greedy), 2-opt descent, simulated annealing
+and tabu search, with a minimum spanning tree (Prim) as a lower bound.
+
+| City | Stops | Greedy | 2-opt | Simulated annealing | Tabu search | Lower bound (MST) |
+|---|---|---|---|---|---|---|
+| Casablanca | 44 | 84.42 km | 68.96 km | **60.84 km** | 62.71 km | 49.63 km |
+| Marrakech | 37 | 54.12 km | **51.90 km** | **51.90 km** | **51.90 km** | 42.19 km |
+| Rabat | 32 | 63.03 km | 51.96 km | **50.10 km** | **50.10 km** | 43.14 km |
+| Tangier | 37 | 68.30 km | 59.57 km | **57.12 km** | 57.92 km | 47.13 km |
+
+The best routes are 4 % (Marrakech) to 28 % (Casablanca) shorter than the greedy one and at most 23 % above the optimum. No route breaks the
+truck capacity. In Casablanca, the truck first collects vehicles until it is full, then drops 23 of them at S-CAS-005.
+Distances are straight-line distances between stations.
+
+```bash
+python routing/truck_route.py --all                   # needs data/trips_history.jsonl
+python routing/truck_route.py --city Casablanca --horizon 3 --capacity 40
+```
+
+The route is also shown on a map in the dashboard (tab *Tournee du camion*).
+
+![Truck route tab](screenshots/dashboard_truck_route.png)
+
 ## Future work
 
 | Idea | What it adds |
 |---|---|
 | Breakdown prediction | Classify vehicles at risk from their history (the faulty vehicle V-SC-0666 shows the data allows it) |
-| Truck route optimisation | Order the rebalancing stops with a travelling salesman heuristic (simulated annealing, tabu search) |
+| Real road distances | Use the street network (OpenStreetMap) instead of straight-line distances for the truck route, and several trucks per city |
 | More realistic data | Replay the project with the official producer and stations, real OpenStreetMap coordinates (some generated stations are in the sea), weather and public holidays |
 | Scaling up | Test with millions of events on a larger cluster, deploy on Kubernetes or in the cloud, schedule batch jobs with Airflow |
 | Data quality | Automatic checks before the Silver layer (negative price, zero duration, unknown station) with Great Expectations |
