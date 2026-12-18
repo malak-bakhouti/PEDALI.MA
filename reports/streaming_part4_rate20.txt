@@ -1,0 +1,1528 @@
+-------------------------------------------
+Batch: 0
+-------------------------------------------
++-------+------------+----+------+----------+---------+----------+---------+------+
+|trip_id|vehicle_type|city|status|duration_s|price_mad|event_time|partition|offset|
++-------+------------+----+------+----------+---------+----------+---------+------+
++-------+------------+----+------+----------+---------+----------+---------+------+
+
+-------------------------------------------
+Batch: 0
+-------------------------------------------
++----+------+-----+
+|city|status|count|
++----+------+-----+
++----+------+-----+
+
+-------------------------------------------
+Batch: 1
+-------------------------------------------
++----------+------------+----------+---------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status   |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+---------+----------+---------+-------------------+---------+------+
+|T-00003430|EBIKE       |Casablanca|RESERVED |NULL      |NULL     |2026-10-17 00:15:40|1        |0     |
+|T-00003430|EBIKE       |Casablanca|UNLOCKED |NULL      |NULL     |2026-10-17 00:17:45|1        |1     |
+|T-00003430|EBIKE       |Casablanca|ENDED    |1297      |18.13    |2026-10-17 00:39:22|1        |2     |
+|T-00010552|BIKE        |Marrakech |RESERVED |NULL      |NULL     |2026-10-17 00:55:41|1        |3     |
+|T-00015686|SCOOTER     |Rabat     |RESERVED |NULL      |NULL     |2026-10-17 00:56:38|1        |4     |
+|T-00010552|BIKE        |Marrakech |CANCELLED|NULL      |NULL     |2026-10-17 00:57:40|1        |5     |
+|T-00015686|SCOOTER     |Rabat     |UNLOCKED |NULL      |NULL     |2026-10-17 00:58:18|1        |6     |
+|T-00015686|SCOOTER     |Rabat     |ENDED    |837       |14.16    |2026-10-17 01:12:15|1        |7     |
++----------+------------+----------+---------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 1
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|ENDED         |6    |
+|Casablanca|UNLOCKED      |6    |
+|Rabat     |UNLOCKED      |3    |
+|Marrakech |CANCELLED     |1    |
+|Casablanca|RESERVED      |6    |
+|Rabat     |RESERVED      |3    |
+|Rabat     |ENDED         |2    |
+|Tanger    |UNLOCKED      |2    |
+|Marrakech |RESERVED      |1    |
+|Rabat     |FAULT_REPORTED|1    |
+|Tanger    |RESERVED      |2    |
+|Tanger    |ENDED         |2    |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 2
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00016252|BIKE        |Casablanca|RESERVED|NULL      |NULL     |2026-10-17 03:37:32|1        |20    |
+|T-00016252|BIKE        |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-17 03:40:41|1        |21    |
+|T-00005034|BIKE        |Tanger    |RESERVED|NULL      |NULL     |2026-10-17 04:04:08|1        |22    |
+|T-00016252|BIKE        |Casablanca|ENDED   |1425      |14.88    |2026-10-17 04:04:26|1        |23    |
+|T-00005034|BIKE        |Tanger    |UNLOCKED|NULL      |NULL     |2026-10-17 04:05:19|1        |24    |
+|T-00005034|BIKE        |Tanger    |ENDED   |709       |8.91     |2026-10-17 04:17:08|1        |25    |
+|T-00014527|SCOOTER     |Tanger    |RESERVED|NULL      |NULL     |2026-10-17 04:34:52|1        |26    |
+|T-00014527|SCOOTER     |Tanger    |UNLOCKED|NULL      |NULL     |2026-10-17 04:38:29|1        |27    |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 2
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |19   |
+|Casablanca|ENDED         |18   |
+|Marrakech |FAULT_REPORTED|1    |
+|Rabat     |UNLOCKED      |16   |
+|Marrakech |CANCELLED     |1    |
+|Casablanca|CANCELLED     |2    |
+|Casablanca|RESERVED      |20   |
+|Rabat     |RESERVED      |17   |
+|Tanger    |UNLOCKED      |14   |
+|Marrakech |RESERVED      |12   |
+|Rabat     |FAULT_REPORTED|2    |
+|Tanger    |RESERVED      |16   |
+|Rabat     |ENDED         |13   |
+|Tanger    |CANCELLED     |1    |
+|Marrakech |ENDED         |7    |
+|Tanger    |ENDED         |12   |
+|Marrakech |UNLOCKED      |11   |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 3
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00003295|BIKE        |Rabat     |RESERVED|NULL      |NULL     |2026-10-17 06:31:44|1        |54    |
+|T-00003295|BIKE        |Rabat     |UNLOCKED|NULL      |NULL     |2026-10-17 06:34:11|1        |55    |
+|T-00000710|EBIKE       |Casablanca|ENDED   |1299      |18.15    |2026-10-17 06:34:24|1        |56    |
+|T-00006204|EBIKE       |Marrakech |RESERVED|NULL      |NULL     |2026-10-17 06:39:35|1        |57    |
+|T-00006204|EBIKE       |Marrakech |UNLOCKED|NULL      |NULL     |2026-10-17 06:41:25|1        |58    |
+|T-00012469|EBIKE       |Tanger    |RESERVED|NULL      |NULL     |2026-10-17 06:46:50|1        |59    |
+|T-00012469|EBIKE       |Tanger    |UNLOCKED|NULL      |NULL     |2026-10-17 06:50:22|1        |60    |
+|T-00003295|BIKE        |Rabat     |ENDED   |983       |11.19    |2026-10-17 06:50:34|1        |61    |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 3
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |22   |
+|Casablanca|ENDED         |19   |
+|Marrakech |FAULT_REPORTED|1    |
+|Rabat     |UNLOCKED      |21   |
+|Marrakech |CANCELLED     |1    |
+|Casablanca|CANCELLED     |2    |
+|Casablanca|RESERVED      |26   |
+|Rabat     |RESERVED      |23   |
+|Tanger    |UNLOCKED      |19   |
+|Marrakech |RESERVED      |14   |
+|Rabat     |FAULT_REPORTED|2    |
+|Tanger    |RESERVED      |21   |
+|Rabat     |ENDED         |16   |
+|Tanger    |CANCELLED     |2    |
+|Marrakech |ENDED         |10   |
+|Tanger    |ENDED         |14   |
+|Marrakech |UNLOCKED      |13   |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 4
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00009649|BIKE        |Rabat     |UNLOCKED|NULL      |NULL     |2026-10-17 07:18:09|1        |87    |
+|T-00012469|EBIKE       |Tanger    |ENDED   |1704      |22.88    |2026-10-17 07:18:46|1        |88    |
+|T-00010357|BIKE        |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-17 07:09:38|1        |89    |
+|T-00011726|SCOOTER     |Tanger    |ENDED   |1224      |19.32    |2026-10-17 07:24:27|1        |90    |
+|T-00005313|BIKE        |Tanger    |ENDED   |1316      |13.97    |2026-10-17 07:27:23|1        |91    |
+|T-00010357|BIKE        |Casablanca|ENDED   |1070      |11.92    |2026-10-17 07:27:28|1        |92    |
+|T-00010462|BIKE        |Rabat     |ENDED   |1091      |12.09    |2026-10-17 07:29:51|1        |93    |
+|T-00016334|EBIKE       |Rabat     |RESERVED|NULL      |NULL     |2026-10-17 07:30:27|1        |94    |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 4
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |33   |
+|Casablanca|ENDED         |25   |
+|Marrakech |FAULT_REPORTED|1    |
+|Rabat     |UNLOCKED      |26   |
+|Marrakech |CANCELLED     |2    |
+|Casablanca|CANCELLED     |3    |
+|Casablanca|RESERVED      |37   |
+|Rabat     |RESERVED      |28   |
+|Tanger    |UNLOCKED      |25   |
+|Marrakech |RESERVED      |25   |
+|Rabat     |FAULT_REPORTED|2    |
+|Tanger    |RESERVED      |28   |
+|Rabat     |ENDED         |23   |
+|Tanger    |CANCELLED     |2    |
+|Marrakech |ENDED         |15   |
+|Tanger    |ENDED         |23   |
+|Rabat     |CANCELLED     |2    |
+|Marrakech |UNLOCKED      |23   |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 5
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00004130|BIKE        |Tanger    |UNLOCKED|NULL      |NULL     |2026-10-17 07:48:46|1        |117   |
+|T-00006615|BIKE        |Casablanca|ENDED   |755       |9.29     |2026-10-17 07:50:45|1        |118   |
+|T-00004006|BIKE        |Marrakech |ENDED   |1043      |11.69    |2026-10-17 07:51:15|1        |119   |
+|T-00016334|EBIKE       |Rabat     |ENDED   |1090      |15.72    |2026-10-17 07:51:58|1        |120   |
+|T-00002773|BIKE        |Casablanca|RESERVED|NULL      |NULL     |2026-10-17 07:54:35|1        |121   |
+|T-00002574|EBIKE       |Casablanca|ENDED   |1035      |15.07    |2026-10-17 07:56:09|1        |122   |
+|T-00002773|BIKE        |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-17 07:56:15|1        |123   |
+|T-00000733|BIKE        |Marrakech |RESERVED|NULL      |NULL     |2026-10-17 07:57:11|1        |124   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 5
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |41   |
+|Casablanca|ENDED         |38   |
+|Marrakech |FAULT_REPORTED|1    |
+|Rabat     |UNLOCKED      |32   |
+|Marrakech |CANCELLED     |2    |
+|Casablanca|CANCELLED     |3    |
+|Casablanca|RESERVED      |43   |
+|Rabat     |RESERVED      |34   |
+|Tanger    |UNLOCKED      |30   |
+|Marrakech |RESERVED      |37   |
+|Rabat     |FAULT_REPORTED|2    |
+|Tanger    |RESERVED      |32   |
+|Rabat     |ENDED         |33   |
+|Tanger    |CANCELLED     |2    |
+|Marrakech |ENDED         |29   |
+|Tanger    |ENDED         |27   |
+|Rabat     |CANCELLED     |2    |
+|Marrakech |UNLOCKED      |32   |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 6
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |49   |
+|Casablanca|ENDED         |44   |
+|Marrakech |FAULT_REPORTED|2    |
+|Rabat     |UNLOCKED      |40   |
+|Marrakech |CANCELLED     |3    |
+|Casablanca|CANCELLED     |3    |
+|Casablanca|RESERVED      |53   |
+|Rabat     |RESERVED      |44   |
+|Tanger    |UNLOCKED      |36   |
+|Marrakech |RESERVED      |44   |
+|Rabat     |FAULT_REPORTED|2    |
+|Tanger    |RESERVED      |39   |
+|Rabat     |ENDED         |38   |
+|Tanger    |CANCELLED     |3    |
+|Marrakech |ENDED         |38   |
+|Tanger    |ENDED         |33   |
+|Rabat     |CANCELLED     |3    |
+|Marrakech |UNLOCKED      |40   |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 6
+-------------------------------------------
++----------+------------+---------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city     |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+---------+--------+----------+---------+-------------------+---------+------+
+|T-00009521|SCOOTER     |Marrakech|RESERVED|NULL      |NULL     |2026-10-17 08:29:03|1        |140   |
+|T-00009521|SCOOTER     |Marrakech|UNLOCKED|NULL      |NULL     |2026-10-17 08:32:40|1        |141   |
+|T-00005146|BIKE        |Rabat    |RESERVED|NULL      |NULL     |2026-10-17 08:33:07|1        |142   |
+|T-00004696|EBIKE       |Tanger   |ENDED   |1493      |20.42    |2026-10-17 08:33:10|1        |143   |
+|T-00005146|BIKE        |Rabat    |UNLOCKED|NULL      |NULL     |2026-10-17 08:34:43|1        |144   |
+|T-00000899|BIKE        |Rabat    |RESERVED|NULL      |NULL     |2026-10-17 08:37:27|1        |145   |
+|T-00012570|EBIKE       |Tanger   |RESERVED|NULL      |NULL     |2026-10-17 08:39:00|1        |146   |
+|T-00000899|BIKE        |Rabat    |UNLOCKED|NULL      |NULL     |2026-10-17 08:40:20|1        |147   |
++----------+------------+---------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 7
+-------------------------------------------
++----------+------------+----------+---------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status   |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+---------+----------+---------+-------------------+---------+------+
+|T-00003912|SCOOTER     |Casablanca|UNLOCKED |NULL      |NULL     |2026-10-17 09:11:04|1        |164   |
+|T-00000951|BIKE        |Tanger    |ENDED    |802       |9.68     |2026-10-17 09:11:22|1        |165   |
+|T-00016428|BIKE        |Rabat     |RESERVED |NULL      |NULL     |2026-10-17 09:12:08|1        |166   |
+|T-00005381|BIKE        |Marrakech |RESERVED |NULL      |NULL     |2026-10-17 09:12:18|1        |167   |
+|T-00016428|BIKE        |Rabat     |RESERVED |NULL      |NULL     |2026-10-17 09:12:08|1        |168   |
+|T-00005381|BIKE        |Marrakech |UNLOCKED |NULL      |NULL     |2026-10-17 09:16:56|1        |169   |
+|T-00016428|BIKE        |Rabat     |CANCELLED|NULL      |NULL     |2026-10-17 09:14:50|1        |170   |
+|T-00011192|BIKE        |Tanger    |RESERVED |NULL      |NULL     |2026-10-17 09:19:37|1        |171   |
++----------+------------+----------+---------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 7
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |54   |
+|Casablanca|ENDED         |53   |
+|Marrakech |FAULT_REPORTED|2    |
+|Rabat     |UNLOCKED      |48   |
+|Marrakech |CANCELLED     |3    |
+|Casablanca|FAULT_REPORTED|1    |
+|Casablanca|CANCELLED     |3    |
+|Casablanca|RESERVED      |57   |
+|Rabat     |RESERVED      |53   |
+|Tanger    |UNLOCKED      |44   |
+|Marrakech |RESERVED      |52   |
+|Rabat     |FAULT_REPORTED|2    |
+|Tanger    |RESERVED      |48   |
+|Rabat     |ENDED         |46   |
+|Tanger    |CANCELLED     |3    |
+|Marrakech |ENDED         |44   |
+|Tanger    |ENDED         |45   |
+|Rabat     |CANCELLED     |4    |
+|Marrakech |UNLOCKED      |49   |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 8
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00005887|SCOOTER     |Rabat     |ENDED   |410       |8.47     |2026-10-17 10:13:19|1        |192   |
+|T-00007351|BIKE        |Marrakech |ENDED   |1173      |12.78    |2026-10-17 10:20:57|1        |193   |
+|T-00002599|BIKE        |Rabat     |RESERVED|NULL      |NULL     |2026-10-17 10:32:42|1        |194   |
+|T-00009836|EBIKE       |Casablanca|RESERVED|NULL      |NULL     |2026-10-17 10:35:36|1        |195   |
+|T-00002599|BIKE        |Rabat     |UNLOCKED|NULL      |NULL     |2026-10-17 10:36:12|1        |196   |
+|T-00002599|BIKE        |Rabat     |UNLOCKED|NULL      |NULL     |2026-10-17 10:36:12|1        |197   |
+|T-00009836|EBIKE       |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-17 10:37:02|1        |198   |
+|T-00002599|BIKE        |Rabat     |ENDED   |443       |6.69     |2026-10-17 10:43:35|1        |199   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 8
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |67   |
+|Casablanca|ENDED         |63   |
+|Marrakech |FAULT_REPORTED|2    |
+|Rabat     |UNLOCKED      |58   |
+|Marrakech |CANCELLED     |4    |
+|Casablanca|FAULT_REPORTED|1    |
+|Casablanca|CANCELLED     |3    |
+|Casablanca|RESERVED      |69   |
+|Rabat     |RESERVED      |62   |
+|Tanger    |UNLOCKED      |50   |
+|Marrakech |RESERVED      |58   |
+|Rabat     |FAULT_REPORTED|2    |
+|Tanger    |RESERVED      |55   |
+|Rabat     |ENDED         |54   |
+|Tanger    |CANCELLED     |3    |
+|Marrakech |ENDED         |50   |
+|Tanger    |ENDED         |49   |
+|Rabat     |CANCELLED     |5    |
+|Marrakech |UNLOCKED      |54   |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 9
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00010293|BIKE        |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-17 11:32:22|1        |213   |
+|T-00005798|SCOOTER     |Casablanca|RESERVED|NULL      |NULL     |2026-10-17 11:29:25|1        |214   |
+|T-00014978|EBIKE       |Rabat     |ENDED   |1205      |17.06    |2026-10-17 11:36:29|1        |215   |
+|T-00009417|BIKE        |Marrakech |ENDED   |685       |8.71     |2026-10-17 11:36:52|1        |216   |
+|T-00001392|EBIKE       |Marrakech |RESERVED|NULL      |NULL     |2026-10-17 11:36:59|1        |217   |
+|T-00001392|EBIKE       |Marrakech |UNLOCKED|NULL      |NULL     |2026-10-17 11:38:53|1        |218   |
+|T-00005798|SCOOTER     |Casablanca|ENDED   |471       |9.28     |2026-10-17 11:39:39|1        |219   |
+|T-00001392|EBIKE       |Marrakech |ENDED   |597       |9.96     |2026-10-17 11:48:50|1        |220   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 9
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |78   |
+|Casablanca|ENDED         |72   |
+|Marrakech |FAULT_REPORTED|2    |
+|Rabat     |UNLOCKED      |68   |
+|Marrakech |CANCELLED     |4    |
+|Casablanca|FAULT_REPORTED|1    |
+|Tanger    |FAULT_REPORTED|1    |
+|Casablanca|CANCELLED     |3    |
+|Casablanca|RESERVED      |80   |
+|Rabat     |RESERVED      |72   |
+|Tanger    |UNLOCKED      |53   |
+|Marrakech |RESERVED      |68   |
+|Rabat     |FAULT_REPORTED|2    |
+|Tanger    |RESERVED      |59   |
+|Rabat     |ENDED         |61   |
+|Tanger    |CANCELLED     |5    |
+|Marrakech |ENDED         |58   |
+|Tanger    |ENDED         |52   |
+|Rabat     |CANCELLED     |6    |
+|Marrakech |UNLOCKED      |63   |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 10
+-------------------------------------------
++----------+------------+---------+---------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city     |status   |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+---------+---------+----------+---------+-------------------+---------+------+
+|T-00013245|EBIKE       |Rabat    |ENDED    |928       |13.83    |2026-10-17 12:46:24|1        |229   |
+|T-00011789|BIKE        |Tanger   |RESERVED |NULL      |NULL     |2026-10-17 12:51:19|1        |230   |
+|T-00011789|BIKE        |Tanger   |CANCELLED|NULL      |NULL     |2026-10-17 12:53:24|1        |231   |
+|T-00006547|BIKE        |Tanger   |ENDED    |963       |11.03    |2026-10-17 12:53:50|1        |232   |
+|T-00010671|SCOOTER     |Marrakech|RESERVED |NULL      |NULL     |2026-10-17 13:02:32|1        |233   |
+|T-00010671|SCOOTER     |Marrakech|UNLOCKED |NULL      |NULL     |2026-10-17 13:04:31|1        |234   |
+|T-00013519|SCOOTER     |Rabat    |RESERVED |NULL      |NULL     |2026-10-17 13:06:33|1        |235   |
+|T-00013519|SCOOTER     |Rabat    |UNLOCKED |NULL      |NULL     |2026-10-17 13:08:30|1        |236   |
++----------+------------+---------+---------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 10
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |86   |
+|Casablanca|ENDED         |83   |
+|Marrakech |FAULT_REPORTED|2    |
+|Rabat     |UNLOCKED      |76   |
+|Casablanca|FAULT_REPORTED|2    |
+|Tanger    |FAULT_REPORTED|1    |
+|Casablanca|CANCELLED     |3    |
+|Casablanca|RESERVED      |90   |
+|Rabat     |RESERVED      |81   |
+|Marrakech |CANCELLED     |6    |
+|Tanger    |UNLOCKED      |59   |
+|Marrakech |RESERVED      |75   |
+|Rabat     |FAULT_REPORTED|5    |
+|Tanger    |RESERVED      |65   |
+|Rabat     |ENDED         |69   |
+|Tanger    |CANCELLED     |6    |
+|Marrakech |ENDED         |65   |
+|Tanger    |ENDED         |57   |
+|Rabat     |CANCELLED     |6    |
+|Marrakech |UNLOCKED      |69   |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 11
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00004646|BIKE        |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-17 13:39:38|1        |268   |
+|T-00000401|BIKE        |Casablanca|ENDED   |1039      |11.66    |2026-10-17 13:40:17|1        |269   |
+|T-00008970|SCOOTER     |Marrakech |ENDED   |1191      |18.88    |2026-10-17 13:42:06|1        |270   |
+|T-00001548|SCOOTER     |Rabat     |ENDED   |690       |12.2     |2026-10-17 13:44:37|1        |271   |
+|T-00009837|BIKE        |Tanger    |RESERVED|NULL      |NULL     |2026-10-17 13:46:21|1        |272   |
+|T-00004117|BIKE        |Tanger    |RESERVED|NULL      |NULL     |2026-10-17 13:47:31|1        |273   |
+|T-00010172|BIKE        |Rabat     |RESERVED|NULL      |NULL     |2026-10-17 13:49:39|1        |274   |
+|T-00009837|BIKE        |Tanger    |UNLOCKED|NULL      |NULL     |2026-10-17 13:51:14|1        |275   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 11
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |97   |
+|Casablanca|ENDED         |92   |
+|Marrakech |FAULT_REPORTED|2    |
+|Rabat     |UNLOCKED      |78   |
+|Casablanca|FAULT_REPORTED|3    |
+|Tanger    |FAULT_REPORTED|1    |
+|Casablanca|CANCELLED     |3    |
+|Casablanca|RESERVED      |100  |
+|Rabat     |RESERVED      |86   |
+|Marrakech |CANCELLED     |7    |
+|Tanger    |UNLOCKED      |64   |
+|Marrakech |RESERVED      |90   |
+|Rabat     |FAULT_REPORTED|5    |
+|Tanger    |RESERVED      |71   |
+|Rabat     |ENDED         |72   |
+|Tanger    |CANCELLED     |7    |
+|Marrakech |ENDED         |74   |
+|Tanger    |ENDED         |63   |
+|Rabat     |CANCELLED     |8    |
+|Marrakech |UNLOCKED      |81   |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 12
+-------------------------------------------
++----------+------------+---------+---------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city     |status   |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+---------+---------+----------+---------+-------------------+---------+------+
+|T-00010154|EBIKE       |Rabat    |UNLOCKED |NULL      |NULL     |2026-10-17 15:05:14|1        |302   |
+|T-00010795|BIKE        |Marrakech|CANCELLED|NULL      |NULL     |2026-10-17 15:06:17|1        |303   |
+|T-00003698|BIKE        |Marrakech|RESERVED |NULL      |NULL     |2026-10-17 15:07:12|1        |304   |
+|T-00003698|BIKE        |Marrakech|UNLOCKED |NULL      |NULL     |2026-10-17 15:09:53|1        |305   |
+|T-00005094|EBIKE       |Tanger   |ENDED    |1128      |16.16    |2026-10-17 15:10:14|1        |306   |
+|T-00003637|SCOOTER     |Marrakech|ENDED    |1445      |22.27    |2026-10-17 15:06:13|1        |307   |
+|T-00003698|BIKE        |Marrakech|ENDED    |361       |6.01     |2026-10-17 15:15:54|1        |308   |
+|T-00003072|BIKE        |Tanger   |RESERVED |NULL      |NULL     |2026-10-17 15:18:18|1        |309   |
++----------+------------+---------+---------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 12
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |108  |
+|Casablanca|ENDED         |101  |
+|Marrakech |FAULT_REPORTED|2    |
+|Rabat     |UNLOCKED      |80   |
+|Casablanca|FAULT_REPORTED|4    |
+|Tanger    |FAULT_REPORTED|1    |
+|Casablanca|CANCELLED     |4    |
+|Casablanca|RESERVED      |113  |
+|Rabat     |RESERVED      |90   |
+|Marrakech |CANCELLED     |8    |
+|Tanger    |UNLOCKED      |74   |
+|Marrakech |RESERVED      |96   |
+|Rabat     |FAULT_REPORTED|6    |
+|Tanger    |RESERVED      |81   |
+|Rabat     |ENDED         |73   |
+|Tanger    |CANCELLED     |7    |
+|Marrakech |ENDED         |84   |
+|Tanger    |ENDED         |71   |
+|Rabat     |CANCELLED     |8    |
+|Marrakech |UNLOCKED      |89   |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 13
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00005794|EBIKE       |Casablanca|RESERVED|NULL      |NULL     |2026-10-17 16:20:58|1        |325   |
+|T-00015825|EBIKE       |Rabat     |UNLOCKED|NULL      |NULL     |2026-10-17 16:21:37|1        |326   |
+|T-00005794|EBIKE       |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-17 16:25:14|1        |327   |
+|T-00015807|BIKE        |Casablanca|RESERVED|NULL      |NULL     |2026-10-17 16:27:08|1        |328   |
+|T-00015807|BIKE        |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-17 16:31:30|1        |329   |
+|T-00007044|BIKE        |Casablanca|ENDED   |1302      |13.85    |2026-10-17 16:36:05|1        |330   |
+|T-00015825|EBIKE       |Rabat     |ENDED   |868       |13.13    |2026-10-17 16:36:05|1        |331   |
+|T-00001867|BIKE        |Rabat     |RESERVED|NULL      |NULL     |2026-10-17 16:36:44|1        |332   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 13
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |121  |
+|Casablanca|ENDED         |111  |
+|Marrakech |FAULT_REPORTED|2    |
+|Rabat     |UNLOCKED      |92   |
+|Casablanca|FAULT_REPORTED|4    |
+|Tanger    |FAULT_REPORTED|1    |
+|Casablanca|CANCELLED     |5    |
+|Casablanca|RESERVED      |125  |
+|Rabat     |RESERVED      |100  |
+|Marrakech |CANCELLED     |10   |
+|Tanger    |UNLOCKED      |81   |
+|Marrakech |RESERVED      |102  |
+|Rabat     |FAULT_REPORTED|6    |
+|Tanger    |RESERVED      |87   |
+|Rabat     |ENDED         |80   |
+|Tanger    |CANCELLED     |7    |
+|Marrakech |ENDED         |87   |
+|Tanger    |ENDED         |76   |
+|Rabat     |CANCELLED     |8    |
+|Marrakech |UNLOCKED      |92   |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 14
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00006809|SCOOTER     |Marrakech |RESERVED|NULL      |NULL     |2026-10-17 17:14:07|1        |354   |
+|T-00017260|SCOOTER     |Tanger    |RESERVED|NULL      |NULL     |2026-10-17 17:14:35|1        |355   |
+|T-00006809|SCOOTER     |Marrakech |UNLOCKED|NULL      |NULL     |2026-10-17 17:17:59|1        |356   |
+|T-00017260|SCOOTER     |Tanger    |UNLOCKED|NULL      |NULL     |2026-10-17 17:19:27|1        |357   |
+|T-00004777|SCOOTER     |Rabat     |ENDED   |732       |12.76    |2026-10-17 17:20:18|1        |358   |
+|T-00005578|EBIKE       |Tanger    |ENDED   |1813      |24.15    |2026-10-17 17:21:13|1        |359   |
+|T-00005578|EBIKE       |Tanger    |ENDED   |1813      |24.15    |2026-10-17 17:21:13|1        |360   |
+|T-00011014|EBIKE       |Casablanca|RESERVED|NULL      |NULL     |2026-10-17 17:23:26|1        |361   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 14
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |133  |
+|Casablanca|ENDED         |120  |
+|Marrakech |FAULT_REPORTED|2    |
+|Rabat     |UNLOCKED      |100  |
+|Casablanca|FAULT_REPORTED|5    |
+|Tanger    |FAULT_REPORTED|2    |
+|Casablanca|CANCELLED     |6    |
+|Casablanca|RESERVED      |139  |
+|Rabat     |RESERVED      |106  |
+|Marrakech |CANCELLED     |10   |
+|Tanger    |UNLOCKED      |84   |
+|Marrakech |RESERVED      |109  |
+|Rabat     |FAULT_REPORTED|7    |
+|Tanger    |RESERVED      |93   |
+|Rabat     |ENDED         |89   |
+|Tanger    |CANCELLED     |9    |
+|Marrakech |ENDED         |93   |
+|Tanger    |ENDED         |82   |
+|Rabat     |CANCELLED     |8    |
+|Marrakech |UNLOCKED      |99   |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 15
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00002361|SCOOTER     |Rabat     |ENDED   |668       |11.91    |2026-10-17 17:53:19|1        |386   |
+|T-00011956|EBIKE       |Marrakech |ENDED   |1520      |20.73    |2026-10-17 17:53:21|1        |387   |
+|T-00002062|EBIKE       |Rabat     |RESERVED|NULL      |NULL     |2026-10-17 17:53:54|1        |388   |
+|T-00004651|EBIKE       |Tanger    |RESERVED|NULL      |NULL     |2026-10-17 17:56:09|1        |389   |
+|T-00002062|EBIKE       |Rabat     |UNLOCKED|NULL      |NULL     |2026-10-17 17:57:48|1        |390   |
+|T-00014963|SCOOTER     |Rabat     |RESERVED|NULL      |NULL     |2026-10-17 17:59:51|1        |391   |
+|T-00005550|BIKE        |Casablanca|RESERVED|NULL      |NULL     |2026-10-17 18:00:25|1        |392   |
+|T-00004651|EBIKE       |Tanger    |UNLOCKED|NULL      |NULL     |2026-10-17 18:00:32|1        |393   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 15
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |143  |
+|Casablanca|ENDED         |134  |
+|Marrakech |FAULT_REPORTED|2    |
+|Rabat     |UNLOCKED      |104  |
+|Casablanca|FAULT_REPORTED|5    |
+|Tanger    |FAULT_REPORTED|2    |
+|Casablanca|CANCELLED     |10   |
+|Casablanca|RESERVED      |152  |
+|Rabat     |RESERVED      |111  |
+|Marrakech |CANCELLED     |10   |
+|Tanger    |UNLOCKED      |89   |
+|Marrakech |RESERVED      |118  |
+|Rabat     |FAULT_REPORTED|7    |
+|Tanger    |RESERVED      |98   |
+|Rabat     |ENDED         |94   |
+|Tanger    |CANCELLED     |9    |
+|Marrakech |ENDED         |102  |
+|Tanger    |ENDED         |87   |
+|Rabat     |CANCELLED     |8    |
+|Marrakech |UNLOCKED      |109  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 16
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00004546|BIKE        |Rabat     |RESERVED|NULL      |NULL     |2026-10-17 18:31:03|1        |414   |
+|T-00004546|BIKE        |Rabat     |UNLOCKED|NULL      |NULL     |2026-10-17 18:32:47|1        |415   |
+|T-00005250|BIKE        |Casablanca|RESERVED|NULL      |NULL     |2026-10-17 18:35:29|1        |416   |
+|T-00002353|SCOOTER     |Casablanca|RESERVED|NULL      |NULL     |2026-10-17 18:37:43|1        |417   |
+|T-00002407|EBIKE       |Rabat     |ENDED   |507       |8.91     |2026-10-17 18:37:41|1        |418   |
+|T-00005250|BIKE        |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-17 18:38:44|1        |419   |
+|T-00002353|SCOOTER     |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-17 18:38:51|1        |420   |
+|T-00004598|EBIKE       |Tanger    |RESERVED|NULL      |NULL     |2026-10-17 18:42:55|1        |421   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 16
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |153  |
+|Casablanca|ENDED         |145  |
+|Marrakech |FAULT_REPORTED|2    |
+|Rabat     |UNLOCKED      |115  |
+|Casablanca|FAULT_REPORTED|5    |
+|Tanger    |FAULT_REPORTED|2    |
+|Casablanca|CANCELLED     |10   |
+|Casablanca|RESERVED      |160  |
+|Rabat     |RESERVED      |122  |
+|Marrakech |CANCELLED     |11   |
+|Tanger    |UNLOCKED      |95   |
+|Marrakech |RESERVED      |123  |
+|Rabat     |FAULT_REPORTED|8    |
+|Tanger    |RESERVED      |107  |
+|Rabat     |ENDED         |102  |
+|Tanger    |CANCELLED     |11   |
+|Marrakech |ENDED         |108  |
+|Tanger    |ENDED         |90   |
+|Rabat     |CANCELLED     |10   |
+|Marrakech |UNLOCKED      |113  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 17
+-------------------------------------------
++----------+------------+----------+--------------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status        |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------------+----------+---------+-------------------+---------+------+
+|T-00010030|BIKE        |Tanger    |ENDED         |1646      |16.72    |2026-10-17 19:23:43|1        |459   |
+|T-00005107|SCOOTER     |Casablanca|RESERVED      |NULL      |NULL     |2026-10-17 19:16:10|1        |460   |
+|T-00005107|SCOOTER     |Casablanca|FAULT_REPORTED|NULL      |NULL     |2026-10-17 19:28:29|1        |461   |
+|T-00009242|EBIKE       |Tanger    |RESERVED      |NULL      |NULL     |2026-10-17 19:30:03|1        |462   |
+|T-00004565|EBIKE       |Rabat     |RESERVED      |NULL      |NULL     |2026-10-17 19:30:18|1        |463   |
+|T-00006175|EBIKE       |Marrakech |RESERVED      |NULL      |NULL     |2026-10-17 19:30:23|1        |464   |
+|T-00004565|EBIKE       |Rabat     |UNLOCKED      |NULL      |NULL     |2026-10-17 19:32:18|1        |465   |
+|T-00006175|EBIKE       |Marrakech |UNLOCKED      |NULL      |NULL     |2026-10-17 19:34:28|1        |466   |
++----------+------------+----------+--------------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 17
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |159  |
+|Casablanca|ENDED         |149  |
+|Marrakech |FAULT_REPORTED|2    |
+|Rabat     |UNLOCKED      |124  |
+|Casablanca|FAULT_REPORTED|7    |
+|Tanger    |FAULT_REPORTED|4    |
+|Casablanca|CANCELLED     |12   |
+|Casablanca|RESERVED      |170  |
+|Rabat     |RESERVED      |132  |
+|Marrakech |CANCELLED     |11   |
+|Tanger    |UNLOCKED      |99   |
+|Marrakech |RESERVED      |129  |
+|Rabat     |FAULT_REPORTED|8    |
+|Tanger    |RESERVED      |112  |
+|Rabat     |ENDED         |112  |
+|Tanger    |CANCELLED     |12   |
+|Marrakech |ENDED         |113  |
+|Tanger    |ENDED         |95   |
+|Rabat     |CANCELLED     |10   |
+|Marrakech |UNLOCKED      |119  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 18
+-------------------------------------------
++----------+------------+----------+--------------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status        |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------------+----------+---------+-------------------+---------+------+
+|T-00015004|BIKE        |Marrakech |ENDED         |840       |10.0     |2026-10-17 20:20:32|1        |494   |
+|T-00005695|BIKE        |Rabat     |RESERVED      |NULL      |NULL     |2026-10-17 20:21:46|1        |495   |
+|T-00005695|BIKE        |Rabat     |UNLOCKED      |NULL      |NULL     |2026-10-17 20:23:21|1        |496   |
+|T-00002655|SCOOTER     |Casablanca|RESERVED      |NULL      |NULL     |2026-10-17 20:23:50|1        |497   |
+|T-00002655|SCOOTER     |Casablanca|UNLOCKED      |NULL      |NULL     |2026-10-17 20:25:05|1        |498   |
+|T-00005695|BIKE        |Rabat     |ENDED         |538       |7.48     |2026-10-17 20:32:19|1        |499   |
+|T-00002655|SCOOTER     |Casablanca|FAULT_REPORTED|NULL      |NULL     |2026-10-17 20:36:35|1        |500   |
+|T-00002094|BIKE        |Casablanca|RESERVED      |NULL      |NULL     |2026-10-17 20:40:36|1        |501   |
++----------+------------+----------+--------------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 18
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |169  |
+|Casablanca|ENDED         |158  |
+|Marrakech |FAULT_REPORTED|3    |
+|Rabat     |UNLOCKED      |132  |
+|Casablanca|FAULT_REPORTED|9    |
+|Tanger    |FAULT_REPORTED|4    |
+|Casablanca|CANCELLED     |12   |
+|Casablanca|RESERVED      |180  |
+|Rabat     |RESERVED      |138  |
+|Marrakech |CANCELLED     |12   |
+|Tanger    |UNLOCKED      |101  |
+|Marrakech |RESERVED      |139  |
+|Rabat     |FAULT_REPORTED|10   |
+|Tanger    |RESERVED      |114  |
+|Rabat     |ENDED         |119  |
+|Tanger    |CANCELLED     |12   |
+|Marrakech |ENDED         |121  |
+|Tanger    |ENDED         |97   |
+|Rabat     |CANCELLED     |10   |
+|Marrakech |UNLOCKED      |128  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 19
+-------------------------------------------
++----------+------------+---------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city     |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+---------+--------+----------+---------+-------------------+---------+------+
+|T-00001868|SCOOTER     |Marrakech|ENDED   |1073      |17.31    |2026-10-17 21:48:38|1        |521   |
+|T-00010442|EBIKE       |Rabat    |RESERVED|NULL      |NULL     |2026-10-17 21:50:49|1        |522   |
+|T-00004483|BIKE        |Marrakech|ENDED   |938       |10.82    |2026-10-17 21:52:38|1        |523   |
+|T-00010442|EBIKE       |Rabat    |UNLOCKED|NULL      |NULL     |2026-10-17 21:54:24|1        |524   |
+|T-00002086|BIKE        |Tanger   |RESERVED|NULL      |NULL     |2026-10-17 21:56:00|1        |525   |
+|T-00002086|BIKE        |Tanger   |UNLOCKED|NULL      |NULL     |2026-10-17 22:00:55|1        |526   |
+|T-00010442|EBIKE       |Rabat    |ENDED   |1480      |20.27    |2026-10-17 22:19:04|1        |527   |
+|T-00013582|EBIKE       |Tanger   |RESERVED|NULL      |NULL     |2026-10-17 22:21:40|1        |528   |
++----------+------------+---------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 19
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |179  |
+|Casablanca|ENDED         |168  |
+|Marrakech |FAULT_REPORTED|3    |
+|Rabat     |UNLOCKED      |140  |
+|Casablanca|FAULT_REPORTED|9    |
+|Tanger    |FAULT_REPORTED|4    |
+|Casablanca|CANCELLED     |13   |
+|Casablanca|RESERVED      |190  |
+|Rabat     |RESERVED      |146  |
+|Marrakech |CANCELLED     |13   |
+|Tanger    |UNLOCKED      |106  |
+|Marrakech |RESERVED      |148  |
+|Rabat     |FAULT_REPORTED|10   |
+|Tanger    |RESERVED      |119  |
+|Rabat     |ENDED         |127  |
+|Tanger    |CANCELLED     |12   |
+|Marrakech |ENDED         |131  |
+|Tanger    |ENDED         |103  |
+|Rabat     |CANCELLED     |10   |
+|Marrakech |UNLOCKED      |136  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 20
+-------------------------------------------
++----------+------------+----------+--------------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status        |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------------+----------+---------+-------------------+---------+------+
+|T-00006661|BIKE        |Rabat     |FAULT_REPORTED|NULL      |NULL     |2026-10-18 05:30:10|1        |561   |
+|T-00015369|SCOOTER     |Casablanca|RESERVED      |NULL      |NULL     |2026-10-18 05:41:44|1        |562   |
+|T-00015404|EBIKE       |Marrakech |RESERVED      |NULL      |NULL     |2026-10-18 05:43:33|1        |563   |
+|T-00015404|EBIKE       |Marrakech |UNLOCKED      |NULL      |NULL     |2026-10-18 05:46:03|1        |564   |
+|T-00008176|BIKE        |Marrakech |RESERVED      |NULL      |NULL     |2026-10-18 05:47:25|1        |565   |
+|T-00015369|SCOOTER     |Casablanca|UNLOCKED      |NULL      |NULL     |2026-10-18 05:45:51|1        |566   |
+|T-00008176|BIKE        |Marrakech |UNLOCKED      |NULL      |NULL     |2026-10-18 05:49:52|1        |567   |
+|T-00015369|SCOOTER     |Casablanca|ENDED         |831       |14.08    |2026-10-18 05:59:42|1        |568   |
++----------+------------+----------+--------------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 20
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |195  |
+|Casablanca|ENDED         |177  |
+|Marrakech |FAULT_REPORTED|4    |
+|Rabat     |UNLOCKED      |146  |
+|Casablanca|FAULT_REPORTED|9    |
+|Tanger    |FAULT_REPORTED|4    |
+|Casablanca|CANCELLED     |13   |
+|Casablanca|RESERVED      |208  |
+|Rabat     |RESERVED      |152  |
+|Marrakech |CANCELLED     |15   |
+|Tanger    |UNLOCKED      |109  |
+|Marrakech |RESERVED      |161  |
+|Rabat     |FAULT_REPORTED|11   |
+|Tanger    |RESERVED      |122  |
+|Rabat     |ENDED         |129  |
+|Tanger    |CANCELLED     |12   |
+|Marrakech |ENDED         |138  |
+|Tanger    |ENDED         |105  |
+|Rabat     |CANCELLED     |10   |
+|Marrakech |UNLOCKED      |146  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 21
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00016039|BIKE        |Marrakech |UNLOCKED|NULL      |NULL     |2026-10-18 06:44:44|1        |596   |
+|T-00007633|EBIKE       |Marrakech |ENDED   |1407      |19.41    |2026-10-18 06:43:04|1        |597   |
+|T-00007633|EBIKE       |Marrakech |ENDED   |1407      |19.41    |2026-10-18 06:43:04|1        |598   |
+|T-00011212|EBIKE       |Casablanca|RESERVED|NULL      |NULL     |2026-10-18 06:46:49|1        |599   |
+|T-00015284|SCOOTER     |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-18 06:48:02|1        |600   |
+|T-00010306|EBIKE       |Rabat     |RESERVED|NULL      |NULL     |2026-10-18 06:47:12|1        |601   |
+|T-00010306|EBIKE       |Rabat     |UNLOCKED|NULL      |NULL     |2026-10-18 06:49:16|1        |602   |
+|T-00011426|SCOOTER     |Tanger    |ENDED   |859       |14.45    |2026-10-18 06:49:55|1        |603   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 21
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |208  |
+|Casablanca|ENDED         |189  |
+|Marrakech |FAULT_REPORTED|5    |
+|Rabat     |UNLOCKED      |152  |
+|Casablanca|FAULT_REPORTED|10   |
+|Tanger    |FAULT_REPORTED|4    |
+|Casablanca|CANCELLED     |14   |
+|Casablanca|RESERVED      |219  |
+|Rabat     |RESERVED      |160  |
+|Marrakech |CANCELLED     |15   |
+|Tanger    |UNLOCKED      |115  |
+|Marrakech |RESERVED      |167  |
+|Rabat     |FAULT_REPORTED|12   |
+|Tanger    |RESERVED      |128  |
+|Rabat     |ENDED         |135  |
+|Tanger    |CANCELLED     |12   |
+|Marrakech |ENDED         |144  |
+|Tanger    |ENDED         |111  |
+|Rabat     |CANCELLED     |10   |
+|Marrakech |UNLOCKED      |154  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 22
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00011446|BIKE        |Rabat     |UNLOCKED|NULL      |NULL     |2026-10-18 07:25:53|1        |638   |
+|T-00013487|EBIKE       |Casablanca|RESERVED|NULL      |NULL     |2026-10-18 07:26:38|1        |639   |
+|T-00001783|BIKE        |Marrakech |RESERVED|NULL      |NULL     |2026-10-18 07:26:38|1        |640   |
+|T-00010306|EBIKE       |Rabat     |ENDED   |2246      |29.2     |2026-10-18 07:26:42|1        |641   |
+|T-00001783|BIKE        |Marrakech |UNLOCKED|NULL      |NULL     |2026-10-18 07:27:55|1        |642   |
+|T-00016314|BIKE        |Rabat     |RESERVED|NULL      |NULL     |2026-10-18 07:29:12|1        |643   |
+|T-00013487|EBIKE       |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-18 07:30:31|1        |644   |
+|T-00011938|EBIKE       |Rabat     |ENDED   |1595      |21.61    |2026-10-18 07:31:26|1        |645   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 22
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |215  |
+|Casablanca|ENDED         |201  |
+|Marrakech |FAULT_REPORTED|5    |
+|Rabat     |UNLOCKED      |161  |
+|Casablanca|FAULT_REPORTED|10   |
+|Tanger    |FAULT_REPORTED|4    |
+|Casablanca|CANCELLED     |14   |
+|Casablanca|RESERVED      |226  |
+|Rabat     |RESERVED      |168  |
+|Marrakech |CANCELLED     |17   |
+|Tanger    |UNLOCKED      |122  |
+|Marrakech |RESERVED      |176  |
+|Rabat     |FAULT_REPORTED|12   |
+|Tanger    |RESERVED      |137  |
+|Rabat     |ENDED         |142  |
+|Tanger    |CANCELLED     |14   |
+|Marrakech |ENDED         |151  |
+|Tanger    |ENDED         |117  |
+|Rabat     |CANCELLED     |11   |
+|Marrakech |UNLOCKED      |160  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 23
+-------------------------------------------
++----------+------------+---------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city     |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+---------+--------+----------+---------+-------------------+---------+------+
+|T-00006029|EBIKE       |Marrakech|UNLOCKED|NULL      |NULL     |2026-10-18 08:05:44|1        |675   |
+|T-00014927|SCOOTER     |Tanger   |ENDED   |1654      |25.05    |2026-10-18 08:07:55|1        |676   |
+|T-00007939|SCOOTER     |Rabat    |RESERVED|NULL      |NULL     |2026-10-18 08:11:12|1        |677   |
+|T-00016314|BIKE        |Rabat    |ENDED   |2375      |22.79    |2026-10-18 08:13:07|1        |678   |
+|T-00016314|BIKE        |Rabat    |ENDED   |2375      |22.79    |2026-10-18 08:13:07|1        |679   |
+|T-00002968|BIKE        |Marrakech|RESERVED|NULL      |NULL     |2026-10-18 08:14:33|1        |680   |
+|T-00007939|SCOOTER     |Rabat    |UNLOCKED|NULL      |NULL     |2026-10-18 08:14:42|1        |681   |
+|T-00006029|EBIKE       |Marrakech|ENDED   |678       |10.91    |2026-10-18 08:17:02|1        |682   |
++----------+------------+---------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 23
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |221  |
+|Casablanca|ENDED         |204  |
+|Marrakech |FAULT_REPORTED|6    |
+|Rabat     |UNLOCKED      |167  |
+|Casablanca|FAULT_REPORTED|10   |
+|Tanger    |FAULT_REPORTED|4    |
+|Casablanca|CANCELLED     |14   |
+|Casablanca|RESERVED      |234  |
+|Rabat     |RESERVED      |175  |
+|Marrakech |CANCELLED     |17   |
+|Tanger    |UNLOCKED      |127  |
+|Marrakech |RESERVED      |182  |
+|Rabat     |FAULT_REPORTED|12   |
+|Tanger    |RESERVED      |142  |
+|Rabat     |ENDED         |150  |
+|Tanger    |CANCELLED     |14   |
+|Marrakech |ENDED         |158  |
+|Tanger    |ENDED         |121  |
+|Rabat     |CANCELLED     |13   |
+|Marrakech |UNLOCKED      |167  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 24
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00015408|BIKE        |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-18 08:48:51|1        |700   |
+|T-00005685|BIKE        |Marrakech |RESERVED|NULL      |NULL     |2026-10-18 08:51:05|1        |701   |
+|T-00013394|SCOOTER     |Rabat     |RESERVED|NULL      |NULL     |2026-10-18 08:52:01|1        |702   |
+|T-00005685|BIKE        |Marrakech |UNLOCKED|NULL      |NULL     |2026-10-18 08:53:17|1        |703   |
+|T-00013394|SCOOTER     |Rabat     |UNLOCKED|NULL      |NULL     |2026-10-18 08:54:17|1        |704   |
+|T-00005685|BIKE        |Marrakech |ENDED   |257       |5.14     |2026-10-18 08:57:34|1        |705   |
+|T-00016330|EBIKE       |Tanger    |ENDED   |2147      |28.05    |2026-10-18 09:00:55|1        |706   |
+|T-00008337|SCOOTER     |Marrakech |RESERVED|NULL      |NULL     |2026-10-18 09:01:47|1        |707   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 24
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |227  |
+|Casablanca|ENDED         |214  |
+|Marrakech |FAULT_REPORTED|7    |
+|Rabat     |UNLOCKED      |168  |
+|Casablanca|FAULT_REPORTED|10   |
+|Tanger    |FAULT_REPORTED|6    |
+|Casablanca|CANCELLED     |14   |
+|Casablanca|RESERVED      |239  |
+|Rabat     |RESERVED      |177  |
+|Marrakech |CANCELLED     |18   |
+|Tanger    |UNLOCKED      |134  |
+|Marrakech |RESERVED      |194  |
+|Rabat     |FAULT_REPORTED|12   |
+|Tanger    |RESERVED      |151  |
+|Rabat     |ENDED         |155  |
+|Tanger    |CANCELLED     |16   |
+|Marrakech |ENDED         |166  |
+|Tanger    |ENDED         |126  |
+|Rabat     |CANCELLED     |13   |
+|Marrakech |UNLOCKED      |177  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 25
+-------------------------------------------
++----------+------------+---------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city     |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+---------+--------+----------+---------+-------------------+---------+------+
+|T-00016342|SCOOTER     |Rabat    |RESERVED|NULL      |NULL     |2026-10-18 09:44:23|1        |724   |
+|T-00016342|SCOOTER     |Rabat    |UNLOCKED|NULL      |NULL     |2026-10-18 09:45:26|1        |725   |
+|T-00010421|BIKE        |Rabat    |UNLOCKED|NULL      |NULL     |2026-10-18 09:33:50|1        |726   |
+|T-00005729|BIKE        |Marrakech|ENDED   |1052      |11.77    |2026-10-18 09:38:36|1        |727   |
+|T-00016507|BIKE        |Rabat    |RESERVED|NULL      |NULL     |2026-10-18 09:50:33|1        |728   |
+|T-00016507|BIKE        |Rabat    |UNLOCKED|NULL      |NULL     |2026-10-18 09:53:43|1        |729   |
+|T-00010421|BIKE        |Rabat    |ENDED   |1683      |17.02    |2026-10-18 10:01:53|1        |730   |
+|T-00014208|EBIKE       |Rabat    |RESERVED|NULL      |NULL     |2026-10-18 10:04:46|1        |731   |
++----------+------------+---------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 25
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |243  |
+|Casablanca|ENDED         |224  |
+|Marrakech |FAULT_REPORTED|8    |
+|Rabat     |UNLOCKED      |180  |
+|Casablanca|FAULT_REPORTED|10   |
+|Tanger    |FAULT_REPORTED|6    |
+|Casablanca|CANCELLED     |15   |
+|Casablanca|RESERVED      |254  |
+|Rabat     |RESERVED      |186  |
+|Marrakech |CANCELLED     |18   |
+|Tanger    |UNLOCKED      |143  |
+|Marrakech |RESERVED      |202  |
+|Rabat     |FAULT_REPORTED|12   |
+|Tanger    |RESERVED      |161  |
+|Rabat     |ENDED         |164  |
+|Tanger    |CANCELLED     |16   |
+|Marrakech |ENDED         |174  |
+|Tanger    |ENDED         |135  |
+|Rabat     |CANCELLED     |13   |
+|Marrakech |UNLOCKED      |185  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 26
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00000471|SCOOTER     |Casablanca|ENDED   |1361      |21.15    |2026-10-18 10:43:19|1        |751   |
+|T-00008476|EBIKE       |Casablanca|RESERVED|NULL      |NULL     |2026-10-18 10:45:41|1        |752   |
+|T-00000307|BIKE        |Marrakech |UNLOCKED|NULL      |NULL     |2026-10-18 10:47:07|1        |753   |
+|T-00016859|BIKE        |Tanger    |RESERVED|NULL      |NULL     |2026-10-18 10:48:02|1        |754   |
+|T-00016859|BIKE        |Tanger    |RESERVED|NULL      |NULL     |2026-10-18 10:48:02|1        |755   |
+|T-00008476|EBIKE       |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-18 10:50:03|1        |756   |
+|T-00010403|BIKE        |Tanger    |ENDED   |1143      |12.53    |2026-10-18 10:50:51|1        |757   |
+|T-00016859|BIKE        |Tanger    |UNLOCKED|NULL      |NULL     |2026-10-18 10:51:33|1        |758   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 26
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |252  |
+|Casablanca|ENDED         |236  |
+|Marrakech |FAULT_REPORTED|8    |
+|Rabat     |UNLOCKED      |184  |
+|Casablanca|FAULT_REPORTED|11   |
+|Tanger    |FAULT_REPORTED|6    |
+|Casablanca|CANCELLED     |15   |
+|Casablanca|RESERVED      |263  |
+|Rabat     |RESERVED      |190  |
+|Marrakech |CANCELLED     |20   |
+|Tanger    |UNLOCKED      |149  |
+|Marrakech |RESERVED      |208  |
+|Rabat     |FAULT_REPORTED|12   |
+|Tanger    |RESERVED      |166  |
+|Rabat     |ENDED         |167  |
+|Tanger    |CANCELLED     |16   |
+|Marrakech |ENDED         |180  |
+|Tanger    |ENDED         |142  |
+|Rabat     |CANCELLED     |13   |
+|Marrakech |UNLOCKED      |190  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 27
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00009997|BIKE        |Rabat     |UNLOCKED|NULL      |NULL     |2026-10-18 11:43:24|1        |781   |
+|T-00015733|SCOOTER     |Casablanca|RESERVED|NULL      |NULL     |2026-10-18 11:45:41|1        |782   |
+|T-00009958|BIKE        |Casablanca|RESERVED|NULL      |NULL     |2026-10-18 11:51:35|1        |783   |
+|T-00001336|EBIKE       |Marrakech |RESERVED|NULL      |NULL     |2026-10-18 11:53:31|1        |784   |
+|T-00009958|BIKE        |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-18 11:54:38|1        |785   |
+|T-00002780|BIKE        |Tanger    |RESERVED|NULL      |NULL     |2026-10-18 11:55:11|1        |786   |
+|T-00002780|BIKE        |Tanger    |UNLOCKED|NULL      |NULL     |2026-10-18 11:57:05|1        |787   |
+|T-00001336|EBIKE       |Marrakech |UNLOCKED|NULL      |NULL     |2026-10-18 11:58:07|1        |788   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 27
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |261  |
+|Casablanca|ENDED         |244  |
+|Marrakech |FAULT_REPORTED|8    |
+|Rabat     |UNLOCKED      |187  |
+|Casablanca|FAULT_REPORTED|11   |
+|Tanger    |FAULT_REPORTED|6    |
+|Casablanca|CANCELLED     |15   |
+|Casablanca|RESERVED      |273  |
+|Rabat     |RESERVED      |193  |
+|Marrakech |CANCELLED     |21   |
+|Tanger    |UNLOCKED      |153  |
+|Marrakech |RESERVED      |214  |
+|Rabat     |FAULT_REPORTED|12   |
+|Tanger    |RESERVED      |171  |
+|Rabat     |ENDED         |172  |
+|Tanger    |CANCELLED     |16   |
+|Marrakech |ENDED         |183  |
+|Tanger    |ENDED         |147  |
+|Rabat     |CANCELLED     |13   |
+|Marrakech |UNLOCKED      |195  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 28
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00010573|BIKE        |Casablanca|ENDED   |934       |10.78    |2026-10-18 12:19:33|1        |799   |
+|T-00017055|EBIKE       |Casablanca|RESERVED|NULL      |NULL     |2026-10-18 12:19:46|1        |800   |
+|T-00004244|SCOOTER     |Casablanca|RESERVED|NULL      |NULL     |2026-10-18 12:21:36|1        |801   |
+|T-00001484|SCOOTER     |Tanger    |RESERVED|NULL      |NULL     |2026-10-18 12:23:20|1        |802   |
+|T-00007855|BIKE        |Casablanca|ENDED   |838       |9.98     |2026-10-18 12:24:03|1        |803   |
+|T-00017055|EBIKE       |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-18 12:24:39|1        |804   |
+|T-00004244|SCOOTER     |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-18 12:25:27|1        |805   |
+|T-00001484|SCOOTER     |Tanger    |UNLOCKED|NULL      |NULL     |2026-10-18 12:27:50|1        |806   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 28
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |268  |
+|Casablanca|ENDED         |250  |
+|Marrakech |FAULT_REPORTED|9    |
+|Rabat     |UNLOCKED      |189  |
+|Casablanca|FAULT_REPORTED|12   |
+|Tanger    |FAULT_REPORTED|6    |
+|Casablanca|CANCELLED     |16   |
+|Casablanca|RESERVED      |281  |
+|Rabat     |RESERVED      |195  |
+|Marrakech |CANCELLED     |21   |
+|Tanger    |UNLOCKED      |155  |
+|Marrakech |RESERVED      |224  |
+|Rabat     |FAULT_REPORTED|13   |
+|Tanger    |RESERVED      |173  |
+|Rabat     |ENDED         |174  |
+|Tanger    |CANCELLED     |16   |
+|Marrakech |ENDED         |190  |
+|Tanger    |ENDED         |149  |
+|Rabat     |CANCELLED     |13   |
+|Marrakech |UNLOCKED      |202  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 29
+-------------------------------------------
++----------+------------+---------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city     |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+---------+--------+----------+---------+-------------------+---------+------+
+|T-00008427|EBIKE       |Tanger   |ENDED   |1121      |16.08    |2026-10-18 13:12:24|1        |821   |
+|T-00000422|BIKE        |Marrakech|RESERVED|NULL      |NULL     |2026-10-18 13:21:05|1        |822   |
+|T-00000422|BIKE        |Marrakech|UNLOCKED|NULL      |NULL     |2026-10-18 13:24:11|1        |823   |
+|T-00012730|SCOOTER     |Tanger   |RESERVED|NULL      |NULL     |2026-10-18 13:35:34|1        |824   |
+|T-00012730|SCOOTER     |Tanger   |UNLOCKED|NULL      |NULL     |2026-10-18 13:37:11|1        |825   |
+|T-00011880|SCOOTER     |Tanger   |RESERVED|NULL      |NULL     |2026-10-18 13:47:44|1        |826   |
+|T-00000422|BIKE        |Marrakech|ENDED   |1498      |15.48    |2026-10-18 13:49:09|1        |827   |
+|T-00011880|SCOOTER     |Tanger   |UNLOCKED|NULL      |NULL     |2026-10-18 13:49:45|1        |828   |
++----------+------------+---------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 29
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |275  |
+|Casablanca|ENDED         |256  |
+|Marrakech |FAULT_REPORTED|9    |
+|Rabat     |UNLOCKED      |191  |
+|Casablanca|FAULT_REPORTED|14   |
+|Tanger    |FAULT_REPORTED|6    |
+|Casablanca|CANCELLED     |16   |
+|Casablanca|RESERVED      |287  |
+|Rabat     |RESERVED      |197  |
+|Marrakech |CANCELLED     |21   |
+|Tanger    |UNLOCKED      |160  |
+|Marrakech |RESERVED      |227  |
+|Rabat     |FAULT_REPORTED|13   |
+|Tanger    |RESERVED      |178  |
+|Rabat     |ENDED         |175  |
+|Tanger    |CANCELLED     |16   |
+|Marrakech |ENDED         |194  |
+|Tanger    |ENDED         |153  |
+|Rabat     |CANCELLED     |13   |
+|Marrakech |UNLOCKED      |206  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 30
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00005540|SCOOTER     |Casablanca|ENDED   |388       |8.17     |2026-10-18 14:11:31|1        |834   |
+|T-00006881|EBIKE       |Marrakech |RESERVED|NULL      |NULL     |2026-10-18 14:22:27|1        |835   |
+|T-00006881|EBIKE       |Marrakech |UNLOCKED|NULL      |NULL     |2026-10-18 14:24:18|1        |836   |
+|T-00011880|SCOOTER     |Tanger    |ENDED   |2271      |33.28    |2026-10-18 14:27:36|1        |837   |
+|T-00015292|BIKE        |Casablanca|RESERVED|NULL      |NULL     |2026-10-18 14:27:49|1        |838   |
+|T-00015292|BIKE        |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-18 14:29:32|1        |839   |
+|T-00007141|SCOOTER     |Marrakech |ENDED   |1954      |29.05    |2026-10-18 14:33:35|1        |840   |
+|T-00002913|SCOOTER     |Casablanca|RESERVED|NULL      |NULL     |2026-10-18 14:41:35|1        |841   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 30
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |289  |
+|Casablanca|ENDED         |268  |
+|Marrakech |FAULT_REPORTED|9    |
+|Rabat     |UNLOCKED      |192  |
+|Casablanca|FAULT_REPORTED|16   |
+|Tanger    |FAULT_REPORTED|6    |
+|Casablanca|CANCELLED     |16   |
+|Casablanca|RESERVED      |300  |
+|Rabat     |RESERVED      |198  |
+|Marrakech |CANCELLED     |21   |
+|Tanger    |UNLOCKED      |164  |
+|Marrakech |RESERVED      |231  |
+|Rabat     |FAULT_REPORTED|14   |
+|Tanger    |RESERVED      |183  |
+|Rabat     |ENDED         |176  |
+|Tanger    |CANCELLED     |16   |
+|Marrakech |ENDED         |199  |
+|Tanger    |ENDED         |158  |
+|Rabat     |CANCELLED     |13   |
+|Marrakech |UNLOCKED      |210  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 31
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00011483|BIKE        |Tanger    |ENDED   |765       |9.38     |2026-10-18 15:03:59|1        |855   |
+|T-00007494|EBIKE       |Tanger    |UNLOCKED|NULL      |NULL     |2026-10-18 15:06:49|1        |856   |
+|T-00009607|EBIKE       |Tanger    |RESERVED|NULL      |NULL     |2026-10-18 15:09:30|1        |857   |
+|T-00009607|EBIKE       |Tanger    |UNLOCKED|NULL      |NULL     |2026-10-18 15:12:01|1        |858   |
+|T-00010634|BIKE        |Tanger    |ENDED   |1063      |11.86    |2026-10-18 15:16:43|1        |859   |
+|T-00011354|BIKE        |Casablanca|RESERVED|NULL      |NULL     |2026-10-18 15:21:23|1        |860   |
+|T-00007494|EBIKE       |Tanger    |ENDED   |1062      |15.39    |2026-10-18 15:24:31|1        |861   |
+|T-00011354|BIKE        |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-18 15:25:39|1        |862   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 31
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |298  |
+|Casablanca|ENDED         |275  |
+|Marrakech |FAULT_REPORTED|9    |
+|Rabat     |UNLOCKED      |197  |
+|Casablanca|FAULT_REPORTED|16   |
+|Tanger    |FAULT_REPORTED|6    |
+|Casablanca|CANCELLED     |16   |
+|Casablanca|RESERVED      |309  |
+|Rabat     |RESERVED      |205  |
+|Marrakech |CANCELLED     |21   |
+|Tanger    |UNLOCKED      |174  |
+|Marrakech |RESERVED      |235  |
+|Rabat     |FAULT_REPORTED|15   |
+|Tanger    |RESERVED      |195  |
+|Rabat     |ENDED         |179  |
+|Tanger    |CANCELLED     |17   |
+|Marrakech |ENDED         |201  |
+|Tanger    |ENDED         |167  |
+|Rabat     |CANCELLED     |13   |
+|Marrakech |UNLOCKED      |214  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 32
+-------------------------------------------
++----------+------------+----------+---------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status   |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+---------+----------+---------+-------------------+---------+------+
+|T-00001600|BIKE        |Marrakech |ENDED    |826       |9.88     |2026-10-18 16:04:08|1        |894   |
+|T-00001288|EBIKE       |Tanger    |UNLOCKED |NULL      |NULL     |2026-10-18 16:04:18|1        |895   |
+|T-00001462|BIKE        |Rabat     |UNLOCKED |NULL      |NULL     |2026-10-18 16:05:54|1        |896   |
+|T-00011925|EBIKE       |Rabat     |CANCELLED|NULL      |NULL     |2026-10-18 15:56:10|1        |897   |
+|T-00000092|EBIKE       |Marrakech |RESERVED |NULL      |NULL     |2026-10-18 16:14:25|1        |898   |
+|T-00000092|EBIKE       |Marrakech |UNLOCKED |NULL      |NULL     |2026-10-18 16:16:19|1        |899   |
+|T-00001267|SCOOTER     |Tanger    |RESERVED |NULL      |NULL     |2026-10-18 16:17:02|1        |900   |
+|T-00001757|SCOOTER     |Casablanca|ENDED    |1360      |21.13    |2026-10-18 16:18:37|1        |901   |
++----------+------------+----------+---------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 32
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |304  |
+|Casablanca|ENDED         |283  |
+|Marrakech |FAULT_REPORTED|9    |
+|Rabat     |UNLOCKED      |201  |
+|Casablanca|FAULT_REPORTED|16   |
+|Tanger    |FAULT_REPORTED|6    |
+|Casablanca|CANCELLED     |16   |
+|Casablanca|RESERVED      |315  |
+|Rabat     |RESERVED      |208  |
+|Marrakech |CANCELLED     |22   |
+|Tanger    |UNLOCKED      |186  |
+|Marrakech |RESERVED      |246  |
+|Rabat     |FAULT_REPORTED|15   |
+|Tanger    |RESERVED      |205  |
+|Rabat     |ENDED         |184  |
+|Tanger    |CANCELLED     |18   |
+|Marrakech |ENDED         |208  |
+|Tanger    |ENDED         |178  |
+|Rabat     |CANCELLED     |14   |
+|Marrakech |UNLOCKED      |225  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 33
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00008343|BIKE        |Tanger    |ENDED   |1162      |12.68    |2026-10-18 16:50:03|1        |929   |
+|T-00006069|SCOOTER     |Marrakech |RESERVED|NULL      |NULL     |2026-10-18 17:00:48|1        |930   |
+|T-00016741|BIKE        |Tanger    |RESERVED|NULL      |NULL     |2026-10-18 17:01:36|1        |931   |
+|T-00016741|BIKE        |Tanger    |UNLOCKED|NULL      |NULL     |2026-10-18 17:03:09|1        |932   |
+|T-00006069|SCOOTER     |Marrakech |UNLOCKED|NULL      |NULL     |2026-10-18 17:03:47|1        |933   |
+|T-00005524|BIKE        |Casablanca|RESERVED|NULL      |NULL     |2026-10-18 17:04:54|1        |934   |
+|T-00005524|BIKE        |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-18 17:08:36|1        |935   |
+|T-00003721|BIKE        |Tanger    |ENDED   |841       |10.01    |2026-10-18 17:10:21|1        |936   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 33
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |314  |
+|Casablanca|ENDED         |291  |
+|Marrakech |FAULT_REPORTED|9    |
+|Rabat     |UNLOCKED      |211  |
+|Casablanca|FAULT_REPORTED|16   |
+|Tanger    |FAULT_REPORTED|6    |
+|Casablanca|CANCELLED     |16   |
+|Casablanca|RESERVED      |327  |
+|Rabat     |RESERVED      |219  |
+|Marrakech |CANCELLED     |22   |
+|Tanger    |UNLOCKED      |189  |
+|Marrakech |RESERVED      |257  |
+|Rabat     |FAULT_REPORTED|16   |
+|Tanger    |RESERVED      |210  |
+|Rabat     |ENDED         |190  |
+|Tanger    |CANCELLED     |18   |
+|Marrakech |ENDED         |215  |
+|Tanger    |ENDED         |183  |
+|Rabat     |CANCELLED     |15   |
+|Marrakech |UNLOCKED      |233  |
++----------+--------------+-----+
+
+-------------------------------------------
+Batch: 34
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00001344|BIKE        |Casablanca|UNLOCKED|NULL      |NULL     |2026-10-18 17:38:33|1        |960   |
+|T-00000099|EBIKE       |Rabat     |ENDED   |433       |8.05     |2026-10-18 17:39:12|1        |961   |
+|T-00003125|EBIKE       |Rabat     |ENDED   |435       |8.07     |2026-10-18 17:41:21|1        |962   |
+|T-00015301|BIKE        |Marrakech |ENDED   |1236      |13.3     |2026-10-18 17:41:34|1        |963   |
+|T-00001344|BIKE        |Casablanca|ENDED   |359       |5.99     |2026-10-18 17:44:32|1        |964   |
+|T-00007627|BIKE        |Rabat     |RESERVED|NULL      |NULL     |2026-10-18 17:46:18|1        |965   |
+|T-00007627|BIKE        |Rabat     |UNLOCKED|NULL      |NULL     |2026-10-18 17:47:33|1        |966   |
+|T-00015913|BIKE        |Casablanca|RESERVED|NULL      |NULL     |2026-10-18 17:47:56|1        |967   |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+only showing top 8 rows
+
+-------------------------------------------
+Batch: 34
+-------------------------------------------
++----------+--------------+-----+
+|city      |status        |count|
++----------+--------------+-----+
+|Casablanca|UNLOCKED      |318  |
+|Casablanca|ENDED         |295  |
+|Marrakech |FAULT_REPORTED|9    |
+|Rabat     |UNLOCKED      |214  |
+|Casablanca|FAULT_REPORTED|16   |
+|Tanger    |FAULT_REPORTED|7    |
+|Casablanca|CANCELLED     |16   |
+|Casablanca|RESERVED      |331  |
+|Rabat     |RESERVED      |223  |
+|Marrakech |CANCELLED     |22   |
+|Tanger    |UNLOCKED      |196  |
+|Marrakech |RESERVED      |259  |
+|Rabat     |FAULT_REPORTED|16   |
+|Tanger    |RESERVED      |214  |
+|Rabat     |ENDED         |192  |
+|Tanger    |CANCELLED     |18   |
+|Marrakech |ENDED         |219  |
+|Tanger    |ENDED         |185  |
+|Rabat     |CANCELLED     |15   |
+|Marrakech |UNLOCKED      |235  |
++----------+--------------+-----+
+
+
+== Debit : 3000 evenements lus au debit du sujet (20/s)
+== Latence Kafka -> traitement Spark : mediane 4.11 s, p95 8.04 s, max 11.74 s
+== Watermark : 0 evenements ecartes dans 0 fenetres (numRowsDroppedByWatermark = 0)

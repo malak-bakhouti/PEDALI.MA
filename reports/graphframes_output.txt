@@ -1,0 +1,220 @@
+Graphe : 400 sommets, 11484 aretes (couples de stations), 12918 aretes par periode
+Boucles (depart = arrivee) mises a part : 0 trajets ; aretes orphelines : 0
+
+== Sommets et aretes par ville ==
++----------+-------+------+-------+
+|      city|sommets|aretes|trajets|
++----------+-------+------+-------+
+|Casablanca|    100|  3702|   5268|
+| Marrakech|    100|  2747|   3619|
+|     Rabat|    100|  2528|   3031|
+|    Tanger|    100|  2507|   2962|
++----------+-------+------+-------+
+
+verification : aucune arete orpheline
+preparation + comptages : 52.4 s
+export Parquet : s3a://lake/gold/graph_export/(sommets|aretes|aretes_periode)
+
+== Corridors les plus frequentes (>= 3 trajets) ==
++--------------------+----------+-------+-----------+---------------+
+|corridor            |city      |trajets|duree_moy_s|distance_moy_km|
++--------------------+----------+-------+-----------+---------------+
+|S-MAR-003->S-MAR-007|Marrakech |61     |1067.0     |4.38           |
+|S-MAR-007->S-MAR-009|Marrakech |57     |1066.4     |4.58           |
+|S-MAR-009->S-MAR-003|Marrakech |46     |997.0      |4.45           |
+|S-CAS-005->S-CAS-092|Casablanca|12     |1279.8     |5.9            |
+|S-CAS-005->S-CAS-071|Casablanca|8      |1001.9     |4.67           |
+|S-CAS-005->S-CAS-058|Casablanca|8      |967.9      |3.56           |
+|S-CAS-005->S-CAS-099|Casablanca|8      |1105.8     |4.56           |
+|S-CAS-005->S-CAS-057|Casablanca|7      |940.4      |4.58           |
+|S-CAS-011->S-CAS-044|Casablanca|7      |1088.9     |4.43           |
+|S-CAS-005->S-CAS-043|Casablanca|7      |1205.9     |5.4            |
++--------------------+----------+-------+-----------+---------------+
+only showing top 10 rows
+
+== Allers-retours A->B et B->A (aretes >= 3) : 29 paires ==
++---------+---------+----------+--------+--------+-----+
+|station_a|station_b|city      |a_vers_b|b_vers_a|total|
++---------+---------+----------+--------+--------+-----+
+|S-CAS-011|S-CAS-044|Casablanca|7       |4       |11   |
+|S-CAS-011|S-CAS-029|Casablanca|4       |5       |9    |
+|S-MAR-069|S-MAR-099|Marrakech |3       |5       |8    |
+|S-CAS-028|S-CAS-068|Casablanca|5       |3       |8    |
+|S-CAS-023|S-CAS-073|Casablanca|4       |4       |8    |
+|S-MAR-025|S-MAR-047|Marrakech |4       |4       |8    |
+|S-CAS-029|S-CAS-084|Casablanca|4       |3       |7    |
+|S-CAS-011|S-CAS-100|Casablanca|3       |4       |7    |
+|S-CAS-033|S-CAS-045|Casablanca|4       |3       |7    |
+|S-CAS-027|S-CAS-030|Casablanca|3       |4       |7    |
++---------+---------+----------+--------+--------+-----+
+only showing top 10 rows
+
+== Boucles a trois stations A->B->C->A (aretes >= 3) : 12 boucles ==
++---------+---------+---------+----------+---+---+---+-----+
+|a        |b        |c        |city      |a_b|b_c|c_a|total|
++---------+---------+---------+----------+---+---+---+-----+
+|S-MAR-003|S-MAR-007|S-MAR-009|Marrakech |61 |57 |46 |164  |
+|S-CAS-011|S-CAS-097|S-CAS-041|Casablanca|3  |4  |4  |11   |
+|S-CAS-011|S-CAS-097|S-CAS-029|Casablanca|3  |3  |5  |11   |
+|S-CAS-013|S-CAS-027|S-CAS-028|Casablanca|3  |3  |5  |11   |
+|S-CAS-003|S-CAS-011|S-CAS-029|Casablanca|3  |4  |3  |10   |
+|S-CAS-003|S-CAS-011|S-CAS-097|Casablanca|3  |3  |4  |10   |
+|S-CAS-013|S-CAS-097|S-CAS-051|Casablanca|4  |3  |3  |10   |
+|S-CAS-011|S-CAS-025|S-CAS-096|Casablanca|3  |4  |3  |10   |
+|S-CAS-037|S-CAS-096|S-CAS-051|Casablanca|3  |3  |3  |9    |
+|S-CAS-027|S-CAS-030|S-CAS-100|Casablanca|3  |3  |3  |9    |
++---------+---------+---------+----------+---+---+---+-----+
+only showing top 10 rows
+
+motifs : 3.6 s
+== Degres : 10 stations avec le plus de departs ==
++---------+--------------------------------+----------+---------------+--------+----------------+----------------+-------+--------+
+|id       |name                            |city      |zone_type      |capacity|voisins_sortants|voisins_entrants|departs|arrivees|
++---------+--------------------------------+----------+---------------+--------+----------------+----------------+-------+--------+
+|S-CAS-005|Maarif tourisme 005             |Casablanca|tourisme       |15      |97              |0               |343    |0       |
+|S-CAS-097|Sidi Maarouf centre affaires 097|Casablanca|centre_affaires|15      |55              |48              |93     |82      |
+|S-CAS-096|Ain Sebaa centre affaires 096   |Casablanca|centre_affaires|25      |48              |53              |87     |92      |
+|S-MAR-007|Jemaa el-Fna tourisme 007       |Marrakech |tourisme       |25      |27              |29              |87     |90      |
+|S-CAS-084|Hay Hassani centre affaires 084 |Casablanca|centre_affaires|30      |49              |58              |85     |104     |
+|S-CAS-074|Sidi Maarouf centre affaires 074|Casablanca|centre_affaires|10      |45              |45              |83     |65      |
+|S-MAR-003|Palmeraie tourisme 003          |Marrakech |tourisme       |25      |21              |20              |83     |68      |
+|S-CAS-011|Oasis centre affaires 011       |Casablanca|centre_affaires|20      |44              |51              |79     |88      |
+|S-CAS-045|Oasis centre affaires 045       |Casablanca|centre_affaires|20      |44              |48              |79     |85      |
+|S-CAS-027|Ain Diab centre affaires 027    |Casablanca|centre_affaires|20      |50              |59              |77     |93      |
++---------+--------------------------------+----------+---------------+--------+----------------+----------------+-------+--------+
+only showing top 10 rows
+
+PageRank GraphFrames (non pondere, 10 iterations) : 7.1 s
++---------+----------+------------------+
+|       id|      city|              rank|
++---------+----------+------------------+
+|S-RAB-072|     Rabat|1.6406534584681458|
+|S-MAR-064| Marrakech|1.5605270405632377|
+|S-CAS-027|Casablanca|1.5116321884484416|
+|S-CAS-084|Casablanca|1.5001532350714757|
+|S-MAR-015| Marrakech| 1.492328118420633|
++---------+----------+------------------+
+only showing top 5 rows
+
+== Soldes nets journaliers : stations qui se vident / saturent (rapport a la capacite) ==
++---------+----------+----------------------------------+----------+---------------+--------+--------------+
+|id       |solde_jour|name                              |city      |zone_type      |capacity|ratio_capacite|
++---------+----------+----------------------------------+----------+---------------+--------+--------------+
+|S-CAS-005|-11.43    |Maarif tourisme 005               |Casablanca|tourisme       |15      |0.762         |
+|S-CAS-077|-0.77     |Casa Port residentiel 077         |Casablanca|residentiel    |25      |0.031         |
+|S-MAR-059|-0.7      |Gueliz residentiel 059            |Marrakech |residentiel    |20      |0.035         |
+|S-RAB-021|-0.67     |Kasbah des Oudayas residentiel 021|Rabat     |residentiel    |10      |0.067         |
+|S-TAN-068|-0.67     |Playa residentiel 068             |Tanger    |residentiel    |25      |0.027         |
+|S-CAS-074|-0.6      |Sidi Maarouf centre affaires 074  |Casablanca|centre_affaires|10      |0.06          |
+|S-RAB-022|-0.6      |Kasbah des Oudayas residentiel 022|Rabat     |residentiel    |25      |0.024         |
+|S-CAS-068|-0.6      |Ain Sebaa residentiel 068         |Casablanca|residentiel    |25      |0.024         |
++---------+----------+----------------------------------+----------+---------------+--------+--------------+
+only showing top 8 rows
+
++---------+----------+--------------------------------+----------+---------------+--------+--------------+
+|id       |solde_jour|name                            |city      |zone_type      |capacity|ratio_capacite|
++---------+----------+--------------------------------+----------+---------------+--------+--------------+
+|S-CAS-072|1.13      |Maarif centre affaires 072      |Casablanca|centre_affaires|25      |0.045         |
+|S-CAS-078|1.1       |Ain Sebaa centre affaires 078   |Casablanca|centre_affaires|10      |0.11          |
+|S-CAS-004|0.97      |Ain Sebaa plage 004             |Casablanca|plage          |25      |0.039         |
+|S-CAS-033|0.87      |Anfa residentiel 033            |Casablanca|residentiel    |10      |0.087         |
+|S-CAS-073|0.87      |Sidi Maarouf centre affaires 073|Casablanca|centre_affaires|15      |0.058         |
++---------+----------+--------------------------------+----------+---------------+--------+--------------+
+only showing top 5 rows
+
+== Solde net journalier par type de zone et par periode (flux pendulaires) ==
++---------------+-----+-------+-----+
+|zone_type      |matin|journee|soir |
++---------------+-----+-------+-----+
+|centre_affaires|51.4 |2.2    |-42.2|
+|commercial     |1.4  |0.4    |1.7  |
+|gare           |-0.4 |0.2    |-0.8 |
+|plage          |0.5  |1.5    |0.3  |
+|residentiel    |-50.3|-0.9   |44.1 |
+|tourisme       |-2.7 |-4.4   |-3.7 |
+|universite     |0.0  |1.1    |0.6  |
++---------------+-----+-------+-----+
+
+== Transferts proposes (alerte >= 30%, urgence >= 50% par jour ; pointe >= 10% par periode) : 78 ==
+ moment  niveau           action    source     cible  vehicules_jour  ratio_capacite  distance_km  rang_pagerank_ville  trajets_corridor_max
+   jour urgence reapprovisionner S-CAS-084 S-CAS-005            0.63           0.762         1.61                  100                    12
+   jour urgence reapprovisionner S-CAS-025 S-CAS-005            0.40           0.762         2.31                  100                    12
+   jour urgence reapprovisionner S-CAS-062 S-CAS-005            0.13           0.762         3.60                  100                    12
+   jour urgence reapprovisionner S-CAS-029 S-CAS-005            0.33           0.762         3.78                  100                    12
+   jour urgence reapprovisionner S-CAS-038 S-CAS-005            0.10           0.762         3.90                  100                    12
+   jour urgence reapprovisionner S-CAS-021 S-CAS-005            0.13           0.762         3.92                  100                    12
+   jour urgence reapprovisionner S-CAS-031 S-CAS-005            0.70           0.762         3.94                  100                    12
+   jour urgence reapprovisionner S-CAS-060 S-CAS-005            0.20           0.762         4.32                  100                    12
+   jour urgence reapprovisionner S-CAS-078 S-CAS-005            1.10           0.762         4.36                  100                    12
+   jour urgence reapprovisionner S-CAS-007 S-CAS-005            0.40           0.762         4.50                  100                    12
+   jour urgence reapprovisionner S-CAS-086 S-CAS-005            0.17           0.762         4.69                  100                    12
+   jour urgence reapprovisionner S-CAS-099 S-CAS-005            0.23           0.762         4.76                  100                    12
+   jour urgence reapprovisionner S-CAS-033 S-CAS-005            0.87           0.762         4.86                  100                    12
+   jour urgence reapprovisionner S-CAS-017 S-CAS-005            0.30           0.762         4.93                  100                    12
+   jour urgence reapprovisionner S-CAS-053 S-CAS-005            0.37           0.762         4.99                  100                    12
+   jour urgence reapprovisionner S-CAS-096 S-CAS-005            0.17           0.762         5.00                  100                    12
+   jour urgence reapprovisionner S-CAS-014 S-CAS-005            0.17           0.762         5.10                  100                    12
+   jour urgence reapprovisionner S-CAS-019 S-CAS-005            0.77           0.762         5.15                  100                    12
+   jour urgence reapprovisionner S-CAS-001 S-CAS-005            0.33           0.762         5.51                  100                    12
+   jour urgence reapprovisionner S-CAS-067 S-CAS-005            0.40           0.762         5.52                  100                    12
+   jour urgence reapprovisionner S-CAS-008 S-CAS-005            0.40           0.762         5.67                  100                    12
+   jour urgence reapprovisionner S-CAS-016 S-CAS-005            0.13           0.762         5.68                  100                    12
+   jour urgence reapprovisionner S-CAS-058 S-CAS-005            0.20           0.762         5.71                  100                    12
+   jour urgence reapprovisionner S-CAS-027 S-CAS-005            0.53           0.762         5.82                  100                    12
+   jour urgence reapprovisionner S-CAS-087 S-CAS-005            0.43           0.762         5.85                  100                    12
+   jour urgence reapprovisionner S-CAS-011 S-CAS-005            0.30           0.762         5.96                  100                    12
+   jour urgence reapprovisionner S-CAS-004 S-CAS-005            0.97           0.762         5.99                  100                    12
+   jour urgence reapprovisionner S-CAS-040 S-CAS-005            0.30           0.762         6.04                  100                    12
+   jour urgence reapprovisionner S-CAS-046 S-CAS-005            0.13           0.762         6.06                  100                    12
+   jour urgence reapprovisionner S-CAS-063 S-CAS-005            0.14           0.762         6.07                  100                    12
+  matin  pointe reapprovisionner S-CAS-020 S-CAS-005            0.27           0.224         1.39                  100                    12
+  matin  pointe reapprovisionner S-CAS-084 S-CAS-005            1.57           0.224         1.61                  100                    12
+  matin  pointe reapprovisionner S-CAS-097 S-CAS-005            1.10           0.224         1.72                  100                    12
+  matin  pointe reapprovisionner S-CAS-022 S-CAS-005            0.20           0.224         2.19                  100                    12
+  matin  pointe reapprovisionner S-CAS-055 S-CAS-005            0.23           0.224         2.56                  100                    12
+  matin  pointe         delester S-CAS-078 S-CAS-018            0.13           0.163         0.49                   10                     5
+  matin  pointe         delester S-CAS-078 S-CAS-033            0.23           0.163         0.54                   10                     5
+  matin  pointe         delester S-CAS-078 S-CAS-099            0.57           0.163         0.83                   10                     5
+  matin  pointe         delester S-CAS-078 S-CAS-058            0.20           0.163         1.36                   10                     5
+  matin  pointe         delester S-CAS-078 S-CAS-038            0.50           0.163         1.87                   10                     5
+  matin  pointe         delester S-CAS-074 S-CAS-052            0.13           0.107         0.91                   20                     6
+  matin  pointe         delester S-CAS-074 S-CAS-056            0.80           0.107         1.40                   20                     6
+  matin  pointe         delester S-CAS-074 S-CAS-070            0.14           0.107         2.63                   20                     6
+journee  pointe reapprovisionner S-CAS-070 S-CAS-005            0.10           0.284         0.44                  100                    12
+journee  pointe reapprovisionner S-CAS-084 S-CAS-005            0.20           0.284         1.61                  100                    12
+journee  pointe reapprovisionner S-CAS-024 S-CAS-005            0.10           0.284         1.99                  100                    12
+journee  pointe reapprovisionner S-CAS-022 S-CAS-005            0.10           0.284         2.19                  100                    12
+journee  pointe reapprovisionner S-CAS-025 S-CAS-005            0.23           0.284         2.31                  100                    12
+journee  pointe reapprovisionner S-CAS-074 S-CAS-005            0.20           0.284         3.07                  100                    12
+journee  pointe reapprovisionner S-CAS-048 S-CAS-005            0.20           0.284         3.25                  100                    12
+journee  pointe reapprovisionner S-CAS-049 S-CAS-005            0.10           0.284         3.47                  100                    12
+journee  pointe reapprovisionner S-CAS-062 S-CAS-005            0.20           0.284         3.60                  100                    12
+journee  pointe reapprovisionner S-CAS-026 S-CAS-005            0.23           0.284         3.78                  100                    12
+journee  pointe reapprovisionner S-CAS-038 S-CAS-005            0.13           0.284         3.90                  100                    12
+journee  pointe reapprovisionner S-CAS-031 S-CAS-005            0.27           0.284         3.94                  100                    12
+journee  pointe reapprovisionner S-CAS-100 S-CAS-005            0.20           0.284         4.07                  100                    12
+journee  pointe reapprovisionner S-CAS-060 S-CAS-005            0.30           0.284         4.32                  100                    12
+journee  pointe reapprovisionner S-CAS-086 S-CAS-005            0.23           0.284         4.69                  100                    12
+journee  pointe reapprovisionner S-CAS-033 S-CAS-005            0.30           0.284         4.86                  100                    12
+journee  pointe reapprovisionner S-CAS-053 S-CAS-005            0.13           0.284         4.99                  100                    12
+journee  pointe reapprovisionner S-CAS-096 S-CAS-005            0.43           0.284         5.00                  100                    12
+journee  pointe reapprovisionner S-CAS-019 S-CAS-005            0.33           0.284         5.15                  100                    12
+journee  pointe reapprovisionner S-CAS-068 S-CAS-005            0.13           0.284         5.48                  100                    12
+journee  pointe reapprovisionner S-CAS-001 S-CAS-005            0.16           0.284         5.51                  100                    12
+   soir  pointe reapprovisionner S-CAS-082 S-CAS-005            0.13           0.253         0.38                  100                    12
+   soir  pointe reapprovisionner S-CAS-051 S-CAS-005            0.23           0.253         1.24                  100                    12
+   soir  pointe reapprovisionner S-CAS-024 S-CAS-005            0.17           0.253         1.99                  100                    12
+   soir  pointe reapprovisionner S-CAS-056 S-CAS-005            0.30           0.253         2.04                  100                    12
+   soir  pointe reapprovisionner S-CAS-025 S-CAS-005            0.73           0.253         2.31                  100                    12
+   soir  pointe reapprovisionner S-CAS-003 S-CAS-005            0.40           0.253         2.68                  100                    12
+   soir  pointe reapprovisionner S-CAS-048 S-CAS-005            0.33           0.253         3.25                  100                    12
+   soir  pointe reapprovisionner S-CAS-049 S-CAS-005            0.50           0.253         3.47                  100                    12
+   soir  pointe reapprovisionner S-CAS-002 S-CAS-005            0.50           0.253         3.63                  100                    12
+   soir  pointe reapprovisionner S-CAS-029 S-CAS-005            0.51           0.253         3.78                  100                    12
+   soir  pointe reapprovisionner S-CAS-056 S-CAS-074            0.30           0.187         1.40                   20                     6
+   soir  pointe reapprovisionner S-CAS-049 S-CAS-074            0.50           0.187         2.67                   20                     6
+   soir  pointe reapprovisionner S-CAS-021 S-CAS-074            0.90           0.187         2.80                   20                     6
+   soir  pointe reapprovisionner S-CAS-029 S-CAS-074            0.17           0.187         2.82                   20                     6
+
+Resultats ecrits dans s3a://lake/gold/graph_analysis (partitionne par city et result_type) : 2719 lignes
+duree totale : 89.4 s

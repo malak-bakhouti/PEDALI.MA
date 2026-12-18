@@ -1,0 +1,318 @@
+% !TEX program = pdflatex
+% Rapport Jalon 1 — PEDALI.MA — Parties 1 à 3 (traitement batch)
+% Compilation : pdflatex jalon1.tex (x2)
+\input{preambule}
+
+\begin{document}
+\pagenumbering{roman}
+\setcounter{page}{0}
+
+\cover{Jalon 1}{Parties 1, 2 et 3 : environnement, RDD, DataFrames et SQL}{Traitement batch de l'historique des trajets avec Apache Spark}
+
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% =====================================================================
+\section*{Introduction générale}
+\addcontentsline{toc}{section}{Introduction générale}
+
+Pedali.ma est un service de vélos et de trottinettes en libre-service déployé à Casablanca, Rabat, Marrakech et Tanger. Chaque changement d'état d'un trajet (réservation, déverrouillage, fin, annulation, panne) produit un événement JSON. Ce rapport couvre le \textbf{jalon 1} du projet de \textit{Big Data} : le traitement \textbf{batch} de l'historique de ces événements avec Apache Spark, avant le streaming et les graphes du jalon 2.
+
+Le jalon comprend trois parties : le déploiement de l'environnement (Partie 1), le calcul d'indicateurs avec les RDD de SparkCore (Partie 2), puis l'analyse avec les DataFrames et Spark SQL, jusqu'à l'écriture de données nettoyées en Parquet (Partie 3).
+
+\begin{encadre}[orange]{Origine des données et portée des chiffres}
+Le \code{producer.py} et le \code{stations.json} officiels n'étant pas disponibles dans le dépôt, nous les avons \textbf{reproduits à partir de la description du sujet} (mêmes champs, mêmes statuts, mêmes anomalies, mêmes scénarios injectés ; graine 42). Tous les chiffres de ce rapport proviennent de ce jeu généré et de sorties réellement exécutées (dossier \code{reports/}) ; ils sont à rejouer avec les fichiers de l'enseignante, les scripts restant inchangés si les champs sont identiques.
+\end{encadre}
+
+\subsection*{Organisation du rapport}
+\addcontentsline{toc}{subsection}{Organisation du rapport}
+Le rapport présente le contexte et les données (1), l'environnement Docker et Spark (2), les traitements RDD (3), les DataFrames et Spark SQL (4), puis la vérification des livrables, les limites et la répartition du binôme (5).
+
+% =====================================================================
+\section{Contexte, objectifs et données}
+
+\subsection{Problématique et objectifs}
+
+\begin{encadre}[bleu]{Problématique}
+\textit{Comment exploiter à grande échelle l'historique des trajets d'un service de mobilité partagée pour en tirer des indicateurs fiables (chiffre d'affaires, durées, stations les plus sollicitées), avec un moteur distribué dont on comprend et on justifie le fonctionnement ?}
+\end{encadre}
+
+Les objectifs du jalon sont : déployer un cluster Spark reproductible ; calculer les indicateurs demandés avec les RDD et les valider par une référence indépendante ; refaire l'analyse avec DataFrames et SQL ; comparer les plans d'exécution et les performances ; stocker le résultat nettoyé en Parquet dans un lac de données (MinIO).
+
+\subsection{Jeu de données}
+
+Le fichier \code{trips_history.jsonl} contient \textbf{50\,000 événements}, un par changement d'état (\code{RESERVED}, \code{UNLOCKED}, \code{ENDED}, \code{CANCELLED}, \code{FAULT_REPORTED}). Chaque événement porte : \code{trip_id}, \code{user_id}, \code{vehicle_id}, \code{vehicle_type} (BIKE, EBIKE, SCOOTER), \code{start_station}, \code{end_station}, \code{city}, \code{status}, \code{duration_s}, \code{distance_km}, \code{battery_pct}, \code{price_mad} et \code{event_time}. Le référentiel \code{stations.json} décrit \textbf{400 stations} (100 par ville) : identifiant, nom, ville, quartier, type de zone, capacité et coordonnées.
+
+Le fichier contient volontairement des anomalies : \textbf{1\,003 doublons} (même \code{trip_id} et même statut, environ 2\,\%) et des événements arrivés en retard (environ 5\,\%). Les répartitions par statut sont : 16\,729 \code{RESERVED}, 15\,542 \code{UNLOCKED}, 14\,880 \code{ENDED}, 1\,188 \code{CANCELLED} et 658 \code{FAULT_REPORTED}.
+
+% =====================================================================
+\section{Partie 1 : environnement Spark}
+
+\subsection{Architecture déployée}
+
+L'environnement est décrit par deux fichiers Docker Compose (\chemin{docker/docker-compose.yml} et \chemin{docker-compose.storage.yml}). Une image commune \code{pedali-spark} (Python 3.11 partout, jars S3A, Delta, Kafka et GraphFrames préinstallés) évite toute divergence de version entre le \textit{Driver} et les \textit{Executors}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[boitev,minimum width=2.7cm] (jup) at (0,0) {Jupyter\\\textbf{Driver} PySpark};
+\node[boite,minimum width=2.5cm] (master) at (4.0,0) {\textbf{Spark Master}\\port 8080};
+\node[boite,minimum width=2.7cm] (w1) at (8.0,0.85) {Worker 1\\2 c\oe urs, 2\,Go};
+\node[boite,minimum width=2.7cm] (w2) at (8.0,-0.85) {Worker 2\\2 c\oe urs, 2\,Go};
+\node[boitev,minimum width=2.8cm] (minio) at (12.4,0) {\textbf{MinIO}\\bucket \code{lake}};
+\node[boiteo,dashed,minimum width=3.2cm] (kafka) at (4.0,-2.0) {Kafka 3.8 (KRaft)\\topic \code{trips}, 3 partitions};
+\draw[fleche] (jup)--(master);
+\draw[fleche] (master)--(w1);
+\draw[fleche] (master)--(w2);
+\draw[fleche] (w1)--(minio) node[midway,above,font=\scriptsize,sloped]{S3A};
+\draw[fleche] (w2)--(minio);
+\draw[fleche,dashed,orange] (kafka)--(master) node[midway,right,font=\scriptsize,text=orange]{jalon 2};
+\end{tikzpicture}
+\caption{Architecture déployée : Driver (Jupyter), cluster Spark standalone et stockage objet MinIO. Kafka est déployé dès le jalon 1 et utilisé au jalon 2.}
+\end{figure}
+
+Le script \code{tests/check_storage.sh} exécute \textbf{7 contrôles} (MinIO, bucket \code{lake}, Jupyter, Spark) qui passent tous. La figure~\ref{fig:master} montre le Spark Master avec ses deux Workers actifs (4 c\oe urs, 4\,Go au total).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth,trim=0 330 0 0,clip]{p2_spark_master_2_workers.png}
+\caption{Spark Master (port 8080) : deux Workers \code{ALIVE}, 2 c\oe urs et 2\,Go chacun.\label{fig:master}}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth,trim=0 380 0 0,clip]{p2_minio_bucket_lake.png}
+\caption{Console MinIO : le bucket \code{lake} à sa création (Partie 1).}
+\end{figure}
+
+\subsection{SparkSession et rôle des composants}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{4.6cm}p{10cm}@{}}
+\toprule
+\textbf{Élément} & \textbf{Valeur observée (notebook 01)}\\
+\midrule
+Version de Spark & 3.5.3 (Scala 2.12)\\
+Master & \code{spark://spark-master:7077}\\
+\code{appName} & \code{pedali-01-setup}\\
+\code{sc.defaultParallelism} & 4 (2 Workers $\times$ 2 c\oe urs)\\
+\bottomrule
+\end{tabular}
+\caption{Paramètres relevés sur la SparkSession.}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{3.1cm}p{12.5cm}@{}}
+\toprule
+\textbf{Composant} & \textbf{Rôle dans notre déploiement}\\
+\midrule
+SparkSession / SparkContext & Point d'entrée : se connecte au Master, déclare les ressources (1\,Go par executor, 4 c\oe urs au plus) et crée RDD et DataFrames.\\
+Driver & Processus Jupyter (conteneur \code{pedali-jupyter}) : construit le plan logique puis le DAG, le découpe en stages et tâches, collecte les résultats (interface sur le port 4040).\\
+Cluster Manager & Spark Master en mode standalone : ne traite pas de données, alloue c\oe urs et mémoire des Workers et lance les executors.\\
+Executors & Processus JVM sur les Workers (avec des processus Python pour les lambdas) : exécutent les tâches par partition, gardent le cache et écrivent vers MinIO.\\
+\bottomrule
+\end{tabular}
+\caption{Rôle des composants Spark.}
+\end{table}
+
+\subsection{Pourquoi Spark plutôt que MapReduce}
+
+Deux limites de MapReduce justifient Spark. (1) MapReduce écrit sur disque (HDFS) le résultat de chaque étape ; notre chaîne enchaîne dédoublonnage, chiffre d'affaires, durées et top~5 sur les mêmes trajets terminés, que Spark garde en mémoire avec \code{cache()}, le \textit{lineage} évitant de répliquer les données. (2) MapReduce ne fait que du batch avec un modèle verbeux, alors que Spark réunit dans un même moteur le batch (RDD, SQL), le streaming (Structured Streaming depuis Kafka) et les graphes (GraphX, GraphFrames), y compris les algorithmes itératifs comme PageRank : c'est la chaîne complète du projet.
+
+% =====================================================================
+\section{Partie 2 : traitement batch avec les RDD}
+
+\subsection{Chaîne de traitement}
+
+L'historique est copié dans MinIO (\chemin{scripts/load_history.sh}, vers \code{s3a://lake/bronze/history/}) puis lu avec \code{sc.textFile()} et \code{json.loads} (\chemin{pipeline/rdd_analysis.py}, notebook \code{02_rdd.ipynb}). Les étapes sont : dédoublonnage sur \code{(trip_id, status)} par \code{reduceByKey} ; filtre sur \code{ENDED} ; \code{map} puis \code{reduceByKey} pour le chiffre d'affaires par ville ; \code{aggregateByKey} (somme et nombre en un seul passage) pour la durée moyenne par ville et type de véhicule ; \code{takeOrdered} pour le top~5.
+
+Le dédoublonnage ramène \textbf{50\,000 événements à 48\,997}, dont \textbf{14\,880 trajets terminés}.
+
+\subsection{Résultats}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Ville} & \textbf{CA (MAD)} & \textbf{BIKE (min)} & \textbf{EBIKE (min)} & \textbf{SCOOTER (min)}\\
+\midrule
+Casablanca & 75\,430,27 & 18,15 & 18,27 & 18,16\\
+Marrakech & 51\,959,36 & 18,23 & 18,57 & 18,32\\
+Rabat & 43\,473,12 & 18,15 & 18,30 & 18,15\\
+Tanger & 42\,600,26 & 18,14 & 18,47 & 18,34\\
+\bottomrule
+\end{tabular}
+\caption{Chiffre d'affaires et durée moyenne par ville et type de véhicule (trajets terminés).}
+\end{table}
+
+\textbf{Top 5 des stations de départ} (trajets terminés) : \code{S-CAS-005} (343), \code{S-CAS-097} (93), \code{S-CAS-096} (87), \code{S-MAR-007} (87), \code{S-CAS-084} (85). \code{S-CAS-005} domine très nettement : c'est la station « qui se vide » injectée par le générateur, que le jalon 2 retrouve par l'analyse de graphes.
+
+Ces trois résultats sont \textbf{identiques} à la référence en Python pur (\chemin{data/validate_data.py}) et à la version DataFrame (notebook \code{02b}, assertions vérifiées, \chemin{reports/jalon1_validation.txt}).
+
+\subsection{Lineage, transformations et actions}
+
+Le lineage (\code{toDebugString()}, \chemin{reports/rdd_dag_stages.txt}) est : \code{textFile} $\rightarrow$ \code{map} $\rightarrow$ \code{reduceByKey} $\rightarrow$ \code{values} $\rightarrow$ \code{filter} $\rightarrow$ \code{cache}. Les transformations sont paresseuses (\code{textFile}, \code{filter}, \code{map}, \code{reduceByKey}, \code{aggregateByKey}, \code{mapValues}) ; seules les actions (\code{count}, \code{first}, \code{collect}, \code{collectAsMap}, \code{takeOrdered}) déclenchent un job : rien n'est lu dans MinIO avant la première action.
+
+\subsection{DAG, stages et shuffle}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{jalon1_rdd_dag_stages.jpg}
+\caption{Spark UI, job 0 : trois stages séparés par des shuffles (\code{partitionBy}).}
+\end{figure}
+
+\code{reduceByKey} doit regrouper toutes les valeurs d'une même clé : chaque partition agrège d'abord localement (\textit{combiner}), écrit ses résultats triés par partition cible, puis les stages suivants les lisent par le réseau. Dans le job~0, le stage~0 lit le fichier (15\,Mo) et écrit 3,2\,Mo de shuffle, le stage~1 les relit et agrège, le stage~2 (\code{collect}) lit 431~octets. \code{filter} et \code{map} (dépendances \textit{étroites}) restent dans le même stage. Les jobs suivants affichent des stages « skipped » : les fichiers de shuffle du dédoublonnage sont réutilisés (7 jobs, 15 stages au total).
+
+\subsection{Tolérance aux pannes}
+
+Un RDD est immuable et mémorise son lineage. Si un executor tombe et qu'une partition est perdue, Spark la recalcule en rejouant uniquement les transformations nécessaires sur la partition parente concernée, sans réplication des données. Les dépendances étroites se recalculent partition par partition ; après un shuffle, il faut parfois relire plusieurs partitions parentes. Le \code{cache()} évite de refaire ce calcul à chaque action.
+
+% =====================================================================
+\section{Partie 3 : DataFrames et Spark SQL}
+
+\subsection{Schéma explicite et premiers résultats}
+
+Les deux fichiers sont lus avec un \textbf{schéma explicite} (\code{StructType}, \chemin{data/pedali_schema.py}), sans inférence. Le chiffre d'affaires par ville est recalculé avec l'API DataFrame puis en SQL (\code{createOrReplaceTempView} et \code{spark.sql}) : les deux résultats sont identiques à ceux des RDD (notebook \code{03_dataframes_sql.ipynb}).
+
+\subsection{Jointure avec le référentiel des stations}
+
+La jointure sur la station de départ donne le nombre de trajets terminés et le chiffre d'affaires (MAD) par type de zone et par ville.
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Casablanca}} & \multicolumn{2}{c}{\textbf{Marrakech}} & \multicolumn{2}{c}{\textbf{Rabat}} & \multicolumn{2}{c}{\textbf{Tanger}}\\
+\textbf{Type de zone} & Trajets & CA & Trajets & CA & Trajets & CA & Trajets & CA\\
+\midrule
+résidentiel & 1\,943 & 27\,781 & 1\,158 & 16\,630 & 1\,419 & 20\,233 & 1\,133 & 16\,232\\
+centre d'affaires & 966 & 13\,832 & 609 & 8\,619 & 662 & 9\,579 & 669 & 9\,670\\
+commercial & 589 & 8\,331 & 413 & 5\,942 & 134 & 1\,936 & 343 & 4\,965\\
+tourisme & 562 & 8\,108 & 882 & 12\,730 & 112 & 1\,565 & 92 & 1\,350\\
+université & 467 & 6\,793 & 377 & 5\,418 & 333 & 4\,793 & 108 & 1\,625\\
+plage & 465 & 6\,638 & -- & -- & 129 & 1\,874 & 366 & 5\,239\\
+gare & 276 & 3\,947 & 180 & 2\,620 & 242 & 3\,494 & 251 & 3\,519\\
+\bottomrule
+\end{tabular}
+\caption{Trajets terminés et chiffre d'affaires (MAD) par type de zone de départ et par ville.}
+\end{table}
+
+\subsection{UDF et expressions natives}
+
+L'UDF \code{trip_band(duration_s)} classe un trajet en court ($<$ 10\,min), moyen (10 à 30\,min) ou long ($>$ 30\,min) : 2\,058 courts, 11\,936 moyens et 886 longs, résultat identique avec la version native \code{when/otherwise}. Temps mesurés (meilleur de 3) : \textbf{UDF Python 929\,ms contre 331\,ms} en natif. L'UDF est une boîte noire pour Catalyst (pas d'optimisation ni de génération de code Tungsten) et chaque ligne fait l'aller-retour JVM $\rightarrow$ Python $\rightarrow$ JVM.
+
+\subsection{Plans d'exécution : explain(True)}
+
+Sur la jointure suivie d'une agrégation (\chemin{reports/jalon1_explain_true.txt}) :
+\begin{itemize}
+\item \textbf{plan logique} : \code{Aggregate} au-dessus d'un \code{Join Inner} entre les trajets (filtre \code{ENDED} sur un dédoublonnage) et les stations, colonnes et types résolus ;
+\item \textbf{plan optimisé par Catalyst} : élagage des colonnes (seules \code{start_station}, \code{city}, \code{price_mad}, \code{zone_type} sont conservées) et \code{isnotnull} ajouté sur les clés de jointure ;
+\item \textbf{plan physique} : \code{BroadcastHashJoin}, car les 400 stations (77\,Ko) sont sous le seuil \code{autoBroadcastJoinThreshold} (10\,Mo). Avec le seuil à $-1$, Spark choisit \code{SortMergeJoin}, qui ajoute deux shuffles (partitionnement par clé puis tri des deux côtés).
+\end{itemize}
+
+\begin{encadre}[bleu]{Sortie de explain(True) : plan physique (extrait)}
+{\scriptsize\linespread{0.9}\selectfont
+\begin{verbatim}
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- HashAggregate(keys=[city#22, zone_type#4], functions=[count(1), sum(price_mad#27)], output=[city#22, 
+   +- Exchange hashpartitioning(city#22, zone_type#4, 8), ENSURE_REQUIREMENTS, [plan_id=136]
+      +- HashAggregate(keys=[city#22, zone_type#4], functions=[partial_count(1), partial_sum(price_mad#2
+         +- Project [city#22, price_mad#27, zone_type#4]
+            +- BroadcastHashJoin [start_station#20], [start_station#574], Inner, BuildRight, false
+               :- Filter isnotnull(start_station#20)
+
+# avec autoBroadcastJoinThreshold = -1 :
++- SortMergeJoin [start_station#20], [start_station#574], Inner
+\end{verbatim}
+}
+\end{encadre}
+
+\subsection{DAG et plan SQL dans la Spark UI}
+
+Les captures ci-dessous datent du \textbf{16/11/2026} et proviennent d'une première exécution sur un \textbf{jeu d'essai antérieur} (17\,945 trajets lus, 12 stations). Leurs volumes diffèrent donc des chiffres de ce rapport ; la forme du plan reste celle décrite plus haut : \code{BroadcastExchange} des stations, \code{BroadcastHashJoin}, puis agrégation en deux temps séparés par un shuffle (\code{Exchange}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{jalon1_p3_dag_16nov.png}
+\caption{Spark UI (jeu d'essai) : DAG du job~4, le premier stage étant réutilisé (\code{skipped}).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=0.40\textheight]{jalon1_p3_sql_16nov.png}
+\caption{Onglet SQL (jeu d'essai) : \code{BroadcastHashJoin} entre trajets et stations.}
+\end{figure}
+
+\subsection{RDD, DataFrame et Dataset}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrp{9.5cm}@{}}
+\toprule
+\textbf{API} & \textbf{Temps} & \textbf{Remarque}\\
+\midrule
+RDD & 985\,ms & lambdas Python ligne par ligne, sans optimisation globale\\
+DataFrame & 581\,ms & Catalyst et Tungsten (exécution JVM, génération de code)\\
+Spark SQL & 477\,ms & même optimiseur que le DataFrame\\
+\bottomrule
+\end{tabular}
+\caption{Même calcul (chiffre d'affaires par ville), données en cache, meilleur de 3, résultats identiques.}
+\end{table}
+
+Un \textit{Dataset} typé (\code{Dataset[Trip]}, Scala ou Java) ajoute la vérification des types à la compilation avec les mêmes optimisations ; en PySpark il n'existe pas, un DataFrame étant un \code{Dataset[Row]}. Le RDD reste utile pour les données non structurées ; pour des données structurées comme les nôtres, DataFrame et SQL sont à privilégier. Ces temps viennent d'un petit cluster Docker et d'un volume modeste : seul l'ordre de grandeur est significatif.
+
+\subsection{Écriture Parquet dans MinIO}
+
+Les événements nettoyés (dédoublonnés), avec la colonne \code{trip_band}, sont écrits dans \code{s3a://lake/silver/trips_history/}, \textbf{partitionnés par \code{city}} : quatre dossiers \code{city=Casablanca}, \code{Marrakech}, \code{Rabat}, \code{Tanger} (48\,997 lignes relues, \chemin{reports/jalon1_minio_ls.txt}).
+
+% =====================================================================
+\section{Vérification, limites et répartition}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{6.3cm}p{9.3cm}@{}}
+\toprule
+\textbf{Livrable du sujet (jalon 1)} & \textbf{Preuve dans le dépôt}\\
+\midrule
+Spark Master avec 2 Workers, bucket \code{lake} & \chemin{screenshots/p2_spark_master_2_workers.png}, \chemin{p2_minio_bucket_lake.png}\\
+DAG et stages Spark UI (Partie 2) & \chemin{screenshots/jalon1_rdd_dag_stages.jpg}, \chemin{jalon1_rdd_spark_ui_jobs.jpg}\\
+Sortie de \code{explain(True)} (Partie 3) & encadré en Partie 3, \chemin{reports/jalon1_explain_true.txt}\\
+DAG et plan SQL (Partie 3) & \chemin{screenshots/p2_spark_ui_dag_stages.png}, \chemin{p2_spark_ui_sql_plan.png}\\
+Parquet partitionné dans MinIO & \chemin{reports/jalon1_minio_ls.txt}\\
+Résultats des notebooks 02, 02b, 03, 03b & \code{notebooks/}, \chemin{reports/jalon1_*.txt}\\
+\bottomrule
+\end{tabular}
+\caption{Livrables du jalon 1 et preuves associées.}
+\end{table}
+
+\textbf{Limites.}
+\begin{itemize}
+\item Les captures Spark UI de la Partie 3 portent sur un jeu d'essai antérieur, pas sur les 50\,000 événements.
+\item Les chiffres viennent de données générées d'après le sujet ; ils sont à recalculer avec les fichiers officiels de l'enseignante.
+\item \code{--n 50000} est interprété comme un nombre d'\textit{événements} (et non de trajets).
+\end{itemize}
+
+\textbf{Répartition du binôme.} Personne~1 (Data Engineering) : environnement Docker, SparkSession, chargement MinIO, RDD, DataFrames, SQL, UDF et Parquet. Personne~2 (Data Analytics) : étude et schéma des données, validation indépendante (Python pur, RDD, DataFrame), jointures et analyse du plan Catalyst, comparaison RDD/DataFrame. Le rapport et le README sont communs.
+
+% =====================================================================
+\section*{Conclusion générale et perspectives}
+\addcontentsline{toc}{section}{Conclusion générale et perspectives}
+
+Le jalon 1 livre un cluster Spark reproductible (1 Master, 2 Workers, MinIO, Kafka prêt), des indicateurs calculés avec trois API différentes aux résultats identiques et validés par une référence indépendante, et une couche Silver en Parquet partitionné. Les comparaisons mesurées (UDF contre natif, RDD contre DataFrame, diffusion contre \textit{sort-merge}) justifient le choix de DataFrame/SQL pour les données structurées.
+
+Le jalon 2 ajoute le streaming depuis Kafka, le pipeline Bronze/Silver/Gold avec Delta Lake et l'analyse du réseau de stations avec GraphFrames et GraphX.
+
+\renewcommand{\refname}{Bibliographie}
+\addcontentsline{toc}{section}{Bibliographie}
+\begin{thebibliography}{9}\small
+\bibitem{rdd} M. Zaharia et al., \textit{Resilient Distributed Datasets: A Fault-Tolerant Abstraction for In-Memory Cluster Computing}, NSDI, 2012.
+\bibitem{sql} M. Armbrust et al., \textit{Spark SQL: Relational Data Processing in Spark}, SIGMOD, 2015.
+\bibitem{doc} Apache Software Foundation, \textit{Apache Spark 3.5.3 Documentation}, \url{https://spark.apache.org/docs/3.5.3/}.
+\end{thebibliography}
+
+\end{document}

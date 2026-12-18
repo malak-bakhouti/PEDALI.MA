@@ -1,0 +1,112 @@
+% =====================================================================
+%  Préambule commun — Rapports de jalon PEDALI.MA (Big Data)
+%  Charte identique au rapport PlantGuard AI (EMSI)
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[a4paper,top=2.2cm,bottom=2.3cm,left=2.3cm,right=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,tabularx,multirow,makecell}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{setspace}
+\usepackage[most]{tcolorbox}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+\usepackage[hidelinks,colorlinks=false,pdfborder={0 0 0}]{hyperref}
+
+% ---------- Couleurs ----------
+\definecolor{vert}{RGB}{35,110,60}
+\definecolor{bleu}{RGB}{30,90,160}
+\definecolor{gris}{RGB}{245,245,245}
+\definecolor{orange}{RGB}{200,110,20}
+
+% ---------- Mise en page ----------
+\setstretch{1.08}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+\renewcommand{\arraystretch}{1.18}
+\graphicspath{{figures/}{../../screenshots/}}
+\captionsetup{font=small,labelfont=bf,labelsep=endash,skip=4pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[L]{\small Année universitaire 2026-2027}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[L]{\small Année universitaire 2026-2027}\fancyfoot[R]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\titleformat{\section}{\normalfont\Large\bfseries\color{bleu}}{\thesection}{0.7em}{}
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{vert}}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\color{vert}}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\subsubsection}{0pt}{6pt}{2pt}
+
+% ---------- Légendes « FIG. x.y » / « TAB. x.y » ----------
+\addto\captionsfrench{\renewcommand{\figurename}{FIG.}\renewcommand{\tablename}{TAB.}\renewcommand{\contentsname}{Table des matières}}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+
+% ---------- Encadrés ----------
+\newtcolorbox{encadre}[2][vert]{enhanced,colback=gris,colframe=#1,boxrule=0.6pt,
+  leftrule=3pt,arc=1pt,left=8pt,right=8pt,top=4pt,bottom=4pt,
+  title={\textbf{#2}},fonttitle=\small\bfseries,coltitle=#1!90!black,colbacktitle=gris,
+  attach boxed title to top left={yshift=-2mm,xshift=4mm},boxed title style={boxrule=0pt,colframe=gris}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\chemin}[1]{{\urlstyle{tt}\url{#1}}}
+\emergencystretch=4em
+\usepackage{microtype}
+\DisableLigatures[-]{family=tt*}
+\newcommand{\ok}{\textbf{\color{vert}oui}}
+
+% ---------- Styles TikZ des schémas ----------
+\tikzset{
+  boite/.style={draw=bleu,rounded corners=2pt,fill=white,align=center,font=\footnotesize,minimum height=0.9cm,inner sep=3pt},
+  boiteo/.style={boite,draw=orange,fill=orange!8},
+  boitev/.style={boite,draw=vert,fill=vert!8},
+  fleche/.style={-{Stealth[length=2.2mm]},thick,bleu}
+}
+
+% ---------- Page de garde ----------
+% \cover{Jalon}{Parties}{Titre long du jalon}
+\newcommand{\binome}{Malak Bakhouti}% à compléter : \renewcommand{\binome}{ et Prénom NOM}
+\newcommand{\cover}[3]{%
+\begin{titlepage}
+\centering
+\includegraphics[height=1.5cm]{logo_emsi}\hfill
+\includegraphics[height=1.3cm]{logo_honoris}
+
+\vspace{1.2cm}
+{\Large\bfseries Rapport de Projet Académique --- #1}\\[4pt]
+{\large Matière : \textbf{Big Data}}\\[0.8cm]
+{\large\bfseries 5\textsuperscript{ème} année}\\[2pt]
+{\bfseries Ingénierie Informatique et Réseaux}\\[2pt]
+{\color{vert} Option : Développement Digital et Systèmes d'Information}\\[0.8cm]
+{\small Sous le thème}\\[0.3cm]
+{\Huge\bfseries\color{bleu} PEDALI.MA}\\[0.5cm]
+{\large Plateforme Big Data pour un service de mobilité partagée\\[3pt] #2}\\[0.8cm]
+{\normalsize #3}
+
+\vspace{1.4cm}
+\begin{flushleft}
+\small
+\textbf{\color{vert}Réalisé par :} Mohamed EL-GHAZOUI et \binome \\[8pt]
+\textbf{\color{vert}Encadré par :} Prof. Samiya QANOUNE \\[8pt]
+\textbf{\color{vert}Année universitaire :} 2026 - 2027
+\end{flushleft}
+\end{titlepage}}

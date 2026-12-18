@@ -1,0 +1,18 @@
+# Partie 2 : RDD sur le cluster (notebooks/02_rdd.ipynb) - lineage, jobs et stages
+
+(2) PythonRDD[8] at RDD at PythonRDD.scala:53 [Memory Serialized 1x Replicated]
+ |       CachedPartitions: 2; MemorySize: 1102.3 KiB; DiskSize: 0.0 B
+ |  MapPartitionsRDD[7] at mapPartitions at PythonRDD.scala:160 [Memory Serialized 1x Replicated]
+ |  ShuffledRDD[6] at partitionBy at NativeMethodAccessorImpl.java:0 [Memory Serialized 1x Replicated]
+ +-(2) PairwiseRDD[5] at reduceByKey at /tmp/ipykernel_14043/3594246375.py:1 [Memory Serialized 1x Replicated]
+    |  PythonRDD[4] at reduceByKey at /tmp/ipykernel_14043/3594246375.py:1 [Memory Serialized 1x Replicated]
+    |  s3a://lake/bronze/history/trips_history.jsonl MapPartitionsRDD[1] at textFile at NativeMethodAccessorImpl.java:0 [Memory Serialized 1x Replicated]
+    |  s3a://lake/bronze/history/trips_history.jsonl HadoopRDD[0] at textFile at NativeMethodAccessorImpl.java:0 [Memory Serialized 1x Replicated]
+
+job  0 SUCCEEDED stages=[0] taches=  2  count at /tmp/ipykernel_14043/2975042247.py:4
+job  1 SUCCEEDED stages=[1] taches=  1  runJob at PythonRDD.scala:181
+job  2 SUCCEEDED stages=[2, 3] taches=  4  count at /tmp/ipykernel_14043/3594246375.py:3
+job  3 SUCCEEDED stages=[4, 5] taches=  4  count at /tmp/ipykernel_14043/3594246375.py:3
+job  4 SUCCEEDED stages=[6, 7, 8] taches=  6  collect at /tmp/ipykernel_14043/391903125.py:1
+job  5 SUCCEEDED stages=[9, 10, 11] taches=  6  collectAsMap at /tmp/ipykernel_14043/3082896384.py:3
+job  6 SUCCEEDED stages=[12, 13, 14] taches=  6  takeOrdered at /tmp/ipykernel_14043/255431529.py:1

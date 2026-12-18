@@ -1,0 +1,171 @@
+# PEDALI.MA
+
+Big Data platform for a shared mobility service.
+
+## Academic context
+
+| | |
+|---|---|
+| Type | Academic mini project |
+| Module | Big Data |
+| Professor | Prof. Samiya QANOUNE |
+| School | EMSI Rabat - 5th year, Computer Science and Networks Engineering, Digital Development and Information Systems |
+| Academic year | 2026 - 2027 |
+| Authors | Malak Bakhouti ([@malak-bakhouti](https://github.com/malak-bakhouti)) and Mohamed EL-GHAZOUI ([@Med-EL-GHAZOUI](https://github.com/Med-EL-GHAZOUI)) |
+| Report (in French) | [docs/Rapport_Mini_Projet_PEDALI.pdf](docs/Rapport_Mini_Projet_PEDALI.pdf) |
+
+## Project description
+
+Pedali.ma is a fictional bike, e-bike and scooter sharing service, deployed in four Moroccan cities
+(Casablanca, Rabat, Marrakech, Tangier) with 400 stations. Each trip produces events (reservation,
+unlock, end of trip, cancellation, breakdown) that arrive continuously and in large volume.
+
+This project builds the full data pipeline, from ingestion to analysis:
+
+- **Ingestion**: a Kafka producer replays or simulates the event stream (late events, duplicates and breakdowns included).
+- **Distributed processing**: Apache Spark on a cluster (1 Master, 2 Workers) with RDDs, DataFrames, Spark SQL and UDFs.
+- **Streaming**: Spark Structured Streaming reads the Kafka topic, with a watermark to handle late events.
+- **Layered storage**: MinIO (S3) data lake organised in Bronze (raw), Silver (clean) and Gold (indicators)
+  in Delta Lake format, with restart after a stop thanks to checkpoints.
+- **Graph analysis**: the station network is modelled with GraphFrames and GraphX (degrees, net balance, PageRank,
+  corridors) to find the stations that need rebalancing.
+
+```
+Producer  ->  Kafka  ->  Spark Structured Streaming  ->  MinIO : Bronze -> Silver -> Gold (Delta)
+(events)    (topic trips)                                                       |
+                                                              GraphFrames / GraphX (network analysis)
+```
+
+| Milestone | Content | Report (in French) |
+|---|---|---|
+| Milestone 1 | Parts 1 to 3: environment, RDDs, DataFrames / SQL / UDF, Parquet export | [docs/rapport_jalon1.pdf](docs/rapport_jalon1.pdf) |
+| Milestone 2 | Parts 4 to 6: Kafka streaming, Bronze / Silver / Gold pipeline (Delta), graphs | [docs/rapport_jalon2.pdf](docs/rapport_jalon2.pdf) |
+
+Technologies: Apache Spark 3.5, Kafka (KRaft), Delta Lake, MinIO, GraphFrames, GraphX (Scala), Docker Compose, Jupyter, Python 3.11.
+
+Repository layout: `data/` (data generation and validation), `producer/` (Kafka producer), `pipeline/` (Spark jobs),
+`graphframes/` and `graphx/` (graphs), `notebooks/` (Jupyter), `docker/` (cluster), `tests/`, `reports/` (execution evidence) and `docs/`.
+
+## Key results
+
+| Result | Value |
+|---|---|
+| Events processed | 50,000 (1,003 duplicates removed, 14,880 completed trips) |
+| Same revenue calculation | RDD 985 ms, DataFrame 581 ms, Spark SQL 477 ms |
+| Streaming vs batch reference | 2 completed trips of difference out of 14,880 (events more than 10 min late) |
+| Stop and restart test | 16,000 events, no loss and no duplicate |
+| Station graph | 400 stations, 11,484 edges |
+| Hidden scenarios found | 4 / 4: emptying station S-CAS-005, tourist loop in Marrakech, commuter flows, faulty vehicle V-SC-0666 |
+
+## Team organisation
+
+The project is done by two people, with separate roles. `main` is the reference branch and holds the final version.
+The branches `personne1`, `personne2`, `jalon1` and `jalon2` are snapshots (all at the same commit of 6 December 2026, an ancestor of `main`):
+they are no longer updated and do not contain the latest fixes. Each member's work can be followed in the task lists
+and in the commit prefixes (`Partie N (P1)` / `Partie N (P2)`).
+
+| | Person 1 | Person 2 |
+|---|---|---|
+| Role | Data Engineering | Data Analytics |
+| Scope | Infrastructure, Kafka, Spark, streaming, storage | Data, validation, GraphFrames, GraphX, visualisation |
+| Task list (in French) | [docs/personne1/TACHES.md](docs/personne1/TACHES.md) | [docs/personne2/TACHES.md](docs/personne2/TACHES.md) |
+
+## Git workflow
+
+1. Commits prefixed by part and role: `Partie N (P1): ...` or `Partie N (P2): ...`.
+2. Shared code is merged into `main` after review by the other member.
+3. Schemas, column names and MinIO paths are defined together (see `docs/`).
+4. Unit tests: `pip install -r requirements-dev.txt && pytest` (also run by GitHub Actions CI).
+
+## Getting started
+
+```bash
+cd docker
+cp .env.example .env     # then replace the CHANGER_MOI values (required); if ports 9000/9001 are taken: MINIO_API_PORT=9010, MINIO_CONSOLE_PORT=9011
+docker compose -f docker-compose.yml -f docker-compose.storage.yml up -d --build
+bash ../tests/check_storage.sh      # 7 checks (MinIO, lake bucket, Jupyter, Spark)
+```
+
+Interfaces: Spark Master http://localhost:8080 - Jupyter http://localhost:8888 - MinIO console as set in `.env`.
+
+## Compatible versions
+
+| Component | Version |
+|---|---|
+| Spark / PySpark | 3.5.3 (Scala 2.12) |
+| Python (Master, Workers, Jupyter) | 3.11 |
+| Kafka | 3.8.0 (KRaft mode) |
+| Delta Lake | 3.2 |
+| GraphFrames | 0.10.0 |
+| hadoop-aws (S3A) | 3.3.4 |
+| MinIO | Chainguard image |
+
+## Documentation (in French)
+
+- [Part 1 - Environment](docs/partie1_environnement.md)
+- [Data schema](docs/schema_donnees.md)
+- [Cluster: DAG, stages, RDDs](docs/partie_cluster_dag.md)
+- Parts 4 to 6 (streaming, Delta Lake, graphs): see [the milestone 2 report](docs/rapport_jalon2.pdf), the docstrings in `pipeline/` and `graphframes/`, and the evidence in `reports/`
+- [Mini project report (PDF)](docs/Rapport_Mini_Projet_PEDALI.pdf)
+- [Demo scenario for the oral presentation](docs/soutenance_demo.md)
+
+## Milestone 1 (Parts 1 to 3)
+
+Data in the format of the assignment (see [schema](docs/schema_donnees.md)); report: [docs/rapport_jalon1.pdf](docs/rapport_jalon1.pdf).
+
+```bash
+python data/generate_stations.py && python producer/producer.py --mode file --n 50000
+bash scripts/load_history.sh                       # history -> s3a://lake/bronze/history/
+# notebooks to run in Jupyter (http://localhost:8888): 01, 02, 02b, 03, 03b
+```
+
+## Milestone 2 (Parts 4 to 6)
+
+```bash
+# Part 4: Kafka streaming (console, Bronze JSON, counts, watermark) - the producer sends in parallel
+python producer/producer.py --mode kafka --bootstrap kafka:9092 --n 50000 --limit 9000 --rate 150     # in Jupyter
+python pipeline/part4_streaming.py --seconds 100
+python tests/check_watermark.py                    # event 15 min late
+# Part 5: Bronze / Silver / Gold pipeline (Delta) and stop / restart test
+python pipeline/medallion.py --seconds 300
+python tests/check_pipeline_restart.py             # ~10 min: stop, 2 min of production, restart
+# Part 6: graphs
+python graphframes/graph_analysis.py               # GraphFrames + exports (s3a://lake/gold/graph_export, graph_analysis)
+bash scripts/run_graphx.sh                         # GraphX (Scala) in spark-shell
+python graphframes/plot_network.py Marrakech Casablanca
+```
+
+Report: [docs/rapport_jalon2.pdf](docs/rapport_jalon2.pdf).
+
+## Extras: course concepts not covered by the milestones
+
+Scripts added to apply the course concepts that were not used in parts 1 to 6.
+
+| Script | Course chapter | Concepts |
+|---|---|---|
+| `pipeline/rdd_complements.py` | RDDs | accumulators, broadcast variable, `parallelize`, `flatMap`, `groupByKey`, `sortByKey`, `sortBy`, `mapPartitions`, `join`, `leftOuterJoin`, `countByValue`, `lookup`, `reduce`, `foreach`, `persist`, `getNumPartitions`, `saveAsTextFile` |
+| `pipeline/df_complements.py` | Spark SQL | `Row`, DataFrame from an RDD of `Row`, `describe`, `drop`, `withColumnRenamed`, `where`, `distinct` |
+| `graphframes/graph_complements.py` | GraphFrames | subgraphs (`filterVertices`, `filterEdges`, `dropIsolatedVertices`), `degrees`, `bfs`, `triangleCount`, `labelPropagation` |
+| `graphx/GraphComplements.scala` | GraphX and Dataset | typed Dataset (`case class`), `triplets` view, `subgraph`, `reverse`, `joinVertices`, `collectNeighborIds`, `triangleCount`, `GraphLoader` |
+
+```bash
+python pipeline/rdd_complements.py                 # or locally: --local data
+python pipeline/df_complements.py                  # or locally: --local data
+python graphframes/graph_complements.py            # after graph_analysis.py
+bash scripts/run_graphx_complements.sh             # GraphX (Scala) in spark-shell
+```
+
+The program output, comments and reports are in French.
+
+## Evidence (`reports/` folder)
+
+| Deliverable | File |
+|---|---|
+| Milestone 1: explain(True), validation, RDD DAG | `jalon1_*.txt`, `rdd_dag_stages.txt` |
+| Part 4: console sink, Bronze JSON, watermark | `streaming_part4_console.txt`, `streaming_part4_bronze_minio.txt`, `streaming_watermark_demo.txt` |
+| Part 5: Bronze / Silver / Gold layers in MinIO | `pipeline_minio_layers.txt` |
+| Part 5: DESCRIBE HISTORY of Gold, Silver and Gold samples | `pipeline_gold_evidence.txt` |
+| Part 5: `kafka-consumer-groups.sh --describe` | `kafka_consumer_groups.txt` |
+| Part 5: stop / restart with no loss and no duplicate | `pipeline_restart_output.txt`, `pipeline_full_run_progress.txt` |
+| Part 6: GraphFrames, GraphX, comparison, exports | `graphframes_output.txt`, `graphx_output.txt`, `graph_comparison.txt`, `graph_analysis_minio.txt` |
+| Part 6: network maps | `screenshots/jalon2_reseau_marrakech.png`, `screenshots/jalon2_reseau_casablanca.png` |

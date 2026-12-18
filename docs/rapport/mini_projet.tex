@@ -1,0 +1,738 @@
+% !TEX program = pdflatex
+% Rapport de mini projet PEDALI.MA : Jalon 1 + Jalon 2
+% Compilation : pdflatex mini_projet.tex (x2) ; les figures sont lues dans figures/ puis dans ../../screenshots/
+\input{preambule}
+
+\begin{document}
+\pagenumbering{roman}
+\setcounter{page}{0}
+
+\cover{Mini projet}{Jalons 1 et 2 : traitement batch, streaming, pipeline Delta Lake et graphes}{Apache Spark, Kafka, Delta Lake, MinIO, GraphFrames et GraphX}
+
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% =====================================================================
+\section*{Introduction générale}
+\addcontentsline{toc}{section}{Introduction générale}
+
+Pedali.ma est un service fictif de vélos, de vélos électriques et de trottinettes en libre-service, déployé à Casablanca, Rabat, Marrakech et Tanger. Chaque trajet produit des événements (réservation, déverrouillage, fin de trajet, annulation, panne) qui arrivent en continu et en grand volume. Ce \textbf{mini projet de Big Data} construit la chaîne complète qui permet d'exploiter ces données, de l'ingestion jusqu'à l'aide à la décision.
+
+Le projet est réalisé en binôme et se déroule en deux jalons. Le \textbf{jalon 1} traite l'historique des événements en \textit{batch} avec Apache Spark (environnement, RDD, DataFrames et Spark SQL). Le \textbf{jalon 2} passe au \textit{temps réel} : lecture du flux Kafka avec Structured Streaming, pipeline Bronze/Silver/Gold avec Delta Lake, puis analyse du réseau de stations par les graphes (GraphFrames et GraphX). Ce rapport regroupe les deux jalons et explique le projet dans son ensemble.
+
+\begin{encadre}[orange]{Origine des données et portée des chiffres}
+Le \code{producer.py} et le \code{stations.json} officiels n'étant pas disponibles dans le dépôt, nous les avons \textbf{reproduits à partir de la description du sujet} (mêmes champs et statuts, 5\,\% d'événements en retard, 2\,\% de doublons, scénarios injectés, graine 42). Les chiffres proviennent d'exécutions réelles (dossier \code{reports/}) et sont à rejouer avec les fichiers de l'enseignante.
+\end{encadre}
+
+\subsection*{Organisation du rapport}
+\addcontentsline{toc}{subsection}{Organisation du rapport}
+Le rapport présente le projet et ses données (1), l'architecture d'ensemble et l'organisation du binôme (2), les trois parties du jalon 1 (3 à 5), les trois parties du jalon 2 (6 à 8), puis le bilan, les limites et la répartition (9).
+
+% =====================================================================
+\section{Présentation du projet}
+
+\subsection{Contexte, problématique et objectifs}
+
+\begin{encadre}[bleu]{Problématique}
+\textit{Comment exploiter à grande échelle les événements d'un service de mobilité partagée, en historique comme en temps réel, pour obtenir des indicateurs fiables (chiffre d'affaires, durées, stations sollicitées) et repérer les stations à rééquilibrer, avec des outils distribués dont on comprend et on justifie le fonctionnement ?}
+\end{encadre}
+
+Les objectifs du projet sont les suivants :
+\begin{itemize}
+\item \textbf{Jalon 1} : déployer un cluster Spark reproductible ; calculer les indicateurs avec les RDD et les valider par une référence indépendante ; refaire l'analyse avec DataFrames et SQL ; comparer plans d'exécution et performances ; stocker le résultat nettoyé en Parquet dans un lac de données (MinIO).
+\item \textbf{Jalon 2} : lire le flux Kafka en continu avec gestion des événements en retard (watermark) ; construire un pipeline Bronze/Silver/Gold avec Delta Lake, fenêtres temporelles et reprise après arrêt sans perte ni doublon ; modéliser le réseau de stations en graphe et recommander un rééquilibrage.
+\end{itemize}
+
+\subsection{Jeu de données}
+
+Le fichier \code{trips_history.jsonl} contient \textbf{50\,000 événements}, un par changement d'état (\code{RESERVED}, \code{UNLOCKED}, \code{ENDED}, \code{CANCELLED}, \code{FAULT_REPORTED}). Chaque événement porte : \code{trip_id}, \code{user_id}, \code{vehicle_id}, \code{vehicle_type} (BIKE, EBIKE, SCOOTER), \code{start_station}, \code{end_station}, \code{city}, \code{status}, \code{duration_s}, \code{distance_km}, \code{battery_pct}, \code{price_mad} et \code{event_time}. Le référentiel \code{stations.json} décrit \textbf{400 stations} (100 par ville) : identifiant, nom, ville, quartier, type de zone, capacité et coordonnées.
+
+Le fichier contient volontairement des anomalies : \textbf{1\,003 doublons} (même \code{trip_id} et même statut, environ 2\,\%) et des événements en retard (environ 5\,\%). Quatre scénarios sont injectés pour vérifier l'analyse : une \textbf{station qui se vide}, une \textbf{boucle touristique} à Marrakech, des \textbf{flux pendulaires} domicile-travail et un \textbf{véhicule en panne} répétée.
+
+\subsection{Technologies utilisées}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{4.2cm}p{3.3cm}p{8.1cm}@{}}
+\toprule
+\textbf{Composant} & \textbf{Version} & \textbf{Rôle dans le projet}\\
+\midrule
+Apache Spark / PySpark & 3.5.3 (Scala 2.12) & moteur de calcul distribué : RDD, SQL, streaming, graphes\\
+Apache Kafka (KRaft) & 3.8.0 & file de messages : topic \code{trips}, 3 partitions\\
+Delta Lake & 3.2.0 & tables transactionnelles de la couche Gold\\
+MinIO (S3) & image Chainguard & lac de données : bucket \code{lake}, couches bronze, silver, gold\\
+GraphFrames, GraphX & 0.10.0, Scala 2.12 & analyse du réseau de stations\\
+Docker Compose, Jupyter & Python 3.11 & déploiement du cluster et notebooks d'analyse\\
+\bottomrule
+\end{tabular}
+\caption{Technologies du projet.}
+\end{table}
+
+% =====================================================================
+\section{Architecture d'ensemble et organisation du binôme}
+
+\subsection{Architecture globale}
+
+Le projet suit l'architecture en couches dite \textbf{médaillon} : les données brutes sont conservées telles quelles (Bronze), puis nettoyées et enrichies (Silver), puis agrégées en indicateurs métier (Gold). Le jalon 1 alimente la couche Silver à partir de l'historique, le jalon 2 la construit en continu à partir de Kafka.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[boitev,minimum width=2.4cm] (hist) at (0,1.5) {\code{trips_history}\\50\,000 événements};
+\node[boite,minimum width=2.6cm] (rdd) at (4.3,1.5) {\textbf{Jalon 1}\\RDD, DataFrames, SQL};
+\node[boite,minimum width=3.2cm] (silverh) at (8.7,1.5) {Parquet \code{silver/}\\\code{trips_history}};
+\node[boitev,minimum width=2.4cm] (prod) at (0,-0.4) {\code{producer.py}\\flux d'événements};
+\node[boiteo,minimum width=2.4cm] (kafka) at (3.3,-0.4) {\textbf{Kafka}\\topic \code{trips}};
+\node[boite,minimum width=2.4cm] (silver) at (7.2,-0.4) {\textbf{Silver}\\\code{trips_clean}};
+\node[boite,minimum width=2.4cm] (gold) at (11.0,-0.4) {\textbf{Gold} (Delta)\\fenêtres et KPI};
+\node[boite,minimum width=2.4cm] (bronze) at (7.2,-1.9) {\textbf{Bronze}\\JSON bruts};
+\node[boite,minimum width=2.8cm] (graph) at (11.0,-1.9) {GraphFrames\\GraphX};
+\draw[fleche] (hist)--(rdd);
+\draw[fleche] (rdd)--(silverh);
+\draw[fleche] (prod)--(kafka);
+\draw[fleche] (kafka)--(silver);
+\draw[fleche] (silver)--(gold);
+\draw[fleche] (kafka)|-(bronze);
+\draw[fleche] (silver)--(graph);
+\draw[fleche] (gold)--(graph);
+\node[font=\scriptsize\bfseries,text=bleu,anchor=west] at (-1.2,2.35) {Jalon 1 : batch};
+\node[font=\scriptsize\bfseries,text=orange,anchor=west] at (-1.2,0.45) {Jalon 2 : temps réel};
+\end{tikzpicture}
+\caption{Chaîne de traitement : le jalon 1 traite l'historique en batch, le jalon 2 traite le flux Kafka en continu et analyse le réseau en graphe.}
+\end{figure}
+
+Le cluster est déployé avec Docker Compose : un Spark Master, deux Workers (2 c\oe urs et 2\,Go chacun), Kafka en mode KRaft, MinIO et Jupyter. Une image commune \code{pedali-spark} fixe Python 3.11 partout et préinstalle les jars nécessaires (S3A, Delta, Kafka, GraphFrames), ce qui évite les erreurs de version entre le \textit{Driver} et les \textit{Executors}.
+
+\subsection{Organisation du binôme et des branches Git}
+
+Le projet est réalisé en binôme. Le dépôt \chemin{github.com/Med-EL-GHAZOUI/PEDALI.MA} contient la branche \code{main}, les branches de travail \code{personne1} et \code{personne2} et les branches de livraison \code{jalon1} et \code{jalon2}. Les commits du jalon 1 sont préfixés \code{(P1)} ou \code{(P2)} selon la partie concernée. Tous les commits ont été enregistrés depuis le compte Git d'un seul membre, et le jalon 2 a été livré en un commit commun : l'historique Git ne permet donc pas à lui seul de mesurer la contribution de chacun. La répartition prévue des tâches est la suivante.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{2cm}p{6.8cm}p{6.8cm}@{}}
+\toprule
+ & \textbf{Personne 1 : Data Engineering} & \textbf{Personne 2 : Data Analytics}\\
+\midrule
+\textbf{Jalon 1} & environnement Docker, SparkSession, chargement MinIO, RDD, DataFrames, SQL, UDF, Parquet & étude et schéma des données, validation indépendante, jointures, plan Catalyst, comparaison RDD et DataFrame\\
+\textbf{Jalon 2} & Kafka, lecture en streaming, Bronze, Silver, Delta, checkpoints, test de reprise, GraphFrames sur Silver & watermark, fenêtres et KPI, motifs et soldes nets, GraphX, comparaison, seuils de rééquilibrage, visualisation\\
+\textbf{Communs} & \multicolumn{2}{c}{rapport, README et tests finaux}\\
+\bottomrule
+\end{tabular}
+\caption{Répartition des tâches du binôme.}
+\end{table}
+
+% =====================================================================
+\section{Partie 1 : environnement Spark}
+
+\subsection{Architecture déployée}
+
+L'environnement est décrit par deux fichiers Docker Compose (\chemin{docker/docker-compose.yml} et \chemin{docker-compose.storage.yml}). Une image commune \code{pedali-spark} (Python 3.11 partout, jars S3A, Delta, Kafka et GraphFrames préinstallés) évite toute divergence de version entre le \textit{Driver} et les \textit{Executors}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[boitev,minimum width=2.7cm] (jup) at (0,0) {Jupyter\\\textbf{Driver} PySpark};
+\node[boite,minimum width=2.5cm] (master) at (4.0,0) {\textbf{Spark Master}\\port 8080};
+\node[boite,minimum width=2.7cm] (w1) at (8.0,0.85) {Worker 1\\2 c\oe urs, 2\,Go};
+\node[boite,minimum width=2.7cm] (w2) at (8.0,-0.85) {Worker 2\\2 c\oe urs, 2\,Go};
+\node[boitev,minimum width=2.8cm] (minio) at (12.4,0) {\textbf{MinIO}\\bucket \code{lake}};
+\node[boiteo,dashed,minimum width=3.2cm] (kafka) at (4.0,-2.0) {Kafka 3.8 (KRaft)\\topic \code{trips}, 3 partitions};
+\draw[fleche] (jup)--(master);
+\draw[fleche] (master)--(w1);
+\draw[fleche] (master)--(w2);
+\draw[fleche] (w1)--(minio) node[midway,above,font=\scriptsize,sloped]{S3A};
+\draw[fleche] (w2)--(minio);
+\draw[fleche,dashed,orange] (kafka)--(master) node[midway,right,font=\scriptsize,text=orange]{jalon 2};
+\end{tikzpicture}
+\caption{Architecture déployée : Driver (Jupyter), cluster Spark standalone et stockage objet MinIO. Kafka est déployé dès le jalon 1 et utilisé au jalon 2.}
+\end{figure}
+
+Le script \code{tests/check_storage.sh} exécute \textbf{7 contrôles} (MinIO, bucket \code{lake}, Jupyter, Spark) qui passent tous. La figure~\ref{fig:master} montre le Spark Master avec ses deux Workers actifs (4 c\oe urs, 4\,Go au total).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth,trim=0 330 0 0,clip]{p2_spark_master_2_workers.png}
+\caption{Spark Master (port 8080) : deux Workers \code{ALIVE}, 2 c\oe urs et 2\,Go chacun.\label{fig:master}}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth,trim=0 380 0 0,clip]{p2_minio_bucket_lake.png}
+\caption{Console MinIO : le bucket \code{lake} à sa création (Partie 1).}
+\end{figure}
+
+\subsection{SparkSession et rôle des composants}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{4.6cm}p{10cm}@{}}
+\toprule
+\textbf{Élément} & \textbf{Valeur observée (notebook 01)}\\
+\midrule
+Version de Spark & 3.5.3 (Scala 2.12)\\
+Master & \code{spark://spark-master:7077}\\
+\code{appName} & \code{pedali-01-setup}\\
+\code{sc.defaultParallelism} & 4 (2 Workers $\times$ 2 c\oe urs)\\
+\bottomrule
+\end{tabular}
+\caption{Paramètres relevés sur la SparkSession.}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{3.1cm}p{12.5cm}@{}}
+\toprule
+\textbf{Composant} & \textbf{Rôle dans notre déploiement}\\
+\midrule
+SparkSession / SparkContext & Point d'entrée : se connecte au Master, déclare les ressources (1\,Go par executor, 4 c\oe urs au plus) et crée RDD et DataFrames.\\
+Driver & Processus Jupyter (conteneur \code{pedali-jupyter}) : construit le plan logique puis le DAG, le découpe en stages et tâches, collecte les résultats (interface sur le port 4040).\\
+Cluster Manager & Spark Master en mode standalone : ne traite pas de données, alloue c\oe urs et mémoire des Workers et lance les executors.\\
+Executors & Processus JVM sur les Workers (avec des processus Python pour les lambdas) : exécutent les tâches par partition, gardent le cache et écrivent vers MinIO.\\
+\bottomrule
+\end{tabular}
+\caption{Rôle des composants Spark.}
+\end{table}
+
+\subsection{Pourquoi Spark plutôt que MapReduce}
+
+Deux limites de MapReduce justifient Spark. (1) MapReduce écrit sur disque (HDFS) le résultat de chaque étape ; notre chaîne enchaîne dédoublonnage, chiffre d'affaires, durées et top~5 sur les mêmes trajets terminés, que Spark garde en mémoire avec \code{cache()}, le \textit{lineage} évitant de répliquer les données. (2) MapReduce ne fait que du batch avec un modèle verbeux, alors que Spark réunit dans un même moteur le batch (RDD, SQL), le streaming (Structured Streaming depuis Kafka) et les graphes (GraphX, GraphFrames), y compris les algorithmes itératifs comme PageRank : c'est la chaîne complète du projet.
+
+% =====================================================================
+\section{Partie 2 : traitement batch avec les RDD}
+
+\subsection{Chaîne de traitement}
+
+L'historique est copié dans MinIO (\chemin{scripts/load_history.sh}, vers \code{s3a://lake/bronze/history/}) puis lu avec \code{sc.textFile()} et \code{json.loads} (\chemin{pipeline/rdd_analysis.py}, notebook \code{02_rdd.ipynb}). Les étapes sont : dédoublonnage sur \code{(trip_id, status)} par \code{reduceByKey} ; filtre sur \code{ENDED} ; \code{map} puis \code{reduceByKey} pour le chiffre d'affaires par ville ; \code{aggregateByKey} (somme et nombre en un seul passage) pour la durée moyenne par ville et type de véhicule ; \code{takeOrdered} pour le top~5.
+
+Le dédoublonnage ramène \textbf{50\,000 événements à 48\,997}, dont \textbf{14\,880 trajets terminés}.
+
+\subsection{Résultats}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Ville} & \textbf{CA (MAD)} & \textbf{BIKE (min)} & \textbf{EBIKE (min)} & \textbf{SCOOTER (min)}\\
+\midrule
+Casablanca & 75\,430,27 & 18,15 & 18,27 & 18,16\\
+Marrakech & 51\,959,36 & 18,23 & 18,57 & 18,32\\
+Rabat & 43\,473,12 & 18,15 & 18,30 & 18,15\\
+Tanger & 42\,600,26 & 18,14 & 18,47 & 18,34\\
+\bottomrule
+\end{tabular}
+\caption{Chiffre d'affaires et durée moyenne par ville et type de véhicule (trajets terminés).}
+\end{table}
+
+\textbf{Top 5 des stations de départ} (trajets terminés) : \code{S-CAS-005} (343), \code{S-CAS-097} (93), \code{S-CAS-096} (87), \code{S-MAR-007} (87), \code{S-CAS-084} (85). \code{S-CAS-005} domine très nettement : c'est la station « qui se vide » injectée par le générateur, que le jalon 2 retrouve par l'analyse de graphes.
+
+Ces trois résultats sont \textbf{identiques} à la référence en Python pur (\chemin{data/validate_data.py}) et à la version DataFrame (notebook \code{02b}, assertions vérifiées, \chemin{reports/jalon1_validation.txt}).
+
+\subsection{Lineage, transformations et actions}
+
+Le lineage (\code{toDebugString()}, \chemin{reports/rdd_dag_stages.txt}) est : \code{textFile} $\rightarrow$ \code{map} $\rightarrow$ \code{reduceByKey} $\rightarrow$ \code{values} $\rightarrow$ \code{filter} $\rightarrow$ \code{cache}. Les transformations sont paresseuses (\code{textFile}, \code{filter}, \code{map}, \code{reduceByKey}, \code{aggregateByKey}, \code{mapValues}) ; seules les actions (\code{count}, \code{first}, \code{collect}, \code{collectAsMap}, \code{takeOrdered}) déclenchent un job : rien n'est lu dans MinIO avant la première action.
+
+\subsection{DAG, stages et shuffle}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{jalon1_rdd_dag_stages.jpg}
+\caption{Spark UI, job 0 : trois stages séparés par des shuffles (\code{partitionBy}).}
+\end{figure}
+
+\code{reduceByKey} doit regrouper toutes les valeurs d'une même clé : chaque partition agrège d'abord localement (\textit{combiner}), écrit ses résultats triés par partition cible, puis les stages suivants les lisent par le réseau. Dans le job~0, le stage~0 lit le fichier (15\,Mo) et écrit 3,2\,Mo de shuffle, le stage~1 les relit et agrège, le stage~2 (\code{collect}) lit 431~octets. \code{filter} et \code{map} (dépendances \textit{étroites}) restent dans le même stage. Les jobs suivants affichent des stages « skipped » : les fichiers de shuffle du dédoublonnage sont réutilisés (7 jobs, 15 stages au total).
+
+\subsection{Tolérance aux pannes}
+
+Un RDD est immuable et mémorise son lineage. Si un executor tombe et qu'une partition est perdue, Spark la recalcule en rejouant uniquement les transformations nécessaires sur la partition parente concernée, sans réplication des données. Les dépendances étroites se recalculent partition par partition ; après un shuffle, il faut parfois relire plusieurs partitions parentes. Le \code{cache()} évite de refaire ce calcul à chaque action.
+
+% =====================================================================
+\section{Partie 3 : DataFrames et Spark SQL}
+
+\subsection{Schéma explicite et premiers résultats}
+
+Les deux fichiers sont lus avec un \textbf{schéma explicite} (\code{StructType}, \chemin{data/pedali_schema.py}), sans inférence. Le chiffre d'affaires par ville est recalculé avec l'API DataFrame puis en SQL (\code{createOrReplaceTempView} et \code{spark.sql}) : les deux résultats sont identiques à ceux des RDD (notebook \code{03_dataframes_sql.ipynb}).
+
+\subsection{Jointure avec le référentiel des stations}
+
+La jointure sur la station de départ donne le nombre de trajets terminés et le chiffre d'affaires (MAD) par type de zone et par ville.
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Casablanca}} & \multicolumn{2}{c}{\textbf{Marrakech}} & \multicolumn{2}{c}{\textbf{Rabat}} & \multicolumn{2}{c}{\textbf{Tanger}}\\
+\textbf{Type de zone} & Trajets & CA & Trajets & CA & Trajets & CA & Trajets & CA\\
+\midrule
+résidentiel & 1\,943 & 27\,781 & 1\,158 & 16\,630 & 1\,419 & 20\,233 & 1\,133 & 16\,232\\
+centre d'affaires & 966 & 13\,832 & 609 & 8\,619 & 662 & 9\,579 & 669 & 9\,670\\
+commercial & 589 & 8\,331 & 413 & 5\,942 & 134 & 1\,936 & 343 & 4\,965\\
+tourisme & 562 & 8\,108 & 882 & 12\,730 & 112 & 1\,565 & 92 & 1\,350\\
+université & 467 & 6\,793 & 377 & 5\,418 & 333 & 4\,793 & 108 & 1\,625\\
+plage & 465 & 6\,638 & -- & -- & 129 & 1\,874 & 366 & 5\,239\\
+gare & 276 & 3\,947 & 180 & 2\,620 & 242 & 3\,494 & 251 & 3\,519\\
+\bottomrule
+\end{tabular}
+\caption{Trajets terminés et chiffre d'affaires (MAD) par type de zone de départ et par ville.}
+\end{table}
+
+\subsection{UDF et expressions natives}
+
+L'UDF \code{trip_band(duration_s)} classe un trajet en court ($<$ 10\,min), moyen (10 à 30\,min) ou long ($>$ 30\,min) : 2\,058 courts, 11\,936 moyens et 886 longs, résultat identique avec la version native \code{when/otherwise}. Temps mesurés (meilleur de 3) : \textbf{UDF Python 929\,ms contre 331\,ms} en natif. L'UDF est une boîte noire pour Catalyst (pas d'optimisation ni de génération de code Tungsten) et chaque ligne fait l'aller-retour JVM $\rightarrow$ Python $\rightarrow$ JVM.
+
+\subsection{Plans d'exécution : explain(True)}
+
+Sur la jointure suivie d'une agrégation (\chemin{reports/jalon1_explain_true.txt}) :
+\begin{itemize}
+\item \textbf{plan logique} : \code{Aggregate} au-dessus d'un \code{Join Inner} entre les trajets (filtre \code{ENDED} sur un dédoublonnage) et les stations, colonnes et types résolus ;
+\item \textbf{plan optimisé par Catalyst} : élagage des colonnes (seules \code{start_station}, \code{city}, \code{price_mad}, \code{zone_type} sont conservées) et \code{isnotnull} ajouté sur les clés de jointure ;
+\item \textbf{plan physique} : \code{BroadcastHashJoin}, car les 400 stations (77\,Ko) sont sous le seuil \code{autoBroadcastJoinThreshold} (10\,Mo). Avec le seuil à $-1$, Spark choisit \code{SortMergeJoin}, qui ajoute deux shuffles (partitionnement par clé puis tri des deux côtés).
+\end{itemize}
+
+\begin{encadre}[bleu]{Sortie de explain(True) : plan physique (extrait)}
+{\scriptsize\linespread{0.9}\selectfont
+\begin{verbatim}
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- HashAggregate(keys=[city#22, zone_type#4], functions=[count(1), sum(price_mad#27)], output=[city#22, 
+   +- Exchange hashpartitioning(city#22, zone_type#4, 8), ENSURE_REQUIREMENTS, [plan_id=136]
+      +- HashAggregate(keys=[city#22, zone_type#4], functions=[partial_count(1), partial_sum(price_mad#2
+         +- Project [city#22, price_mad#27, zone_type#4]
+            +- BroadcastHashJoin [start_station#20], [start_station#574], Inner, BuildRight, false
+               :- Filter isnotnull(start_station#20)
+
+# avec autoBroadcastJoinThreshold = -1 :
++- SortMergeJoin [start_station#20], [start_station#574], Inner
+\end{verbatim}
+}
+\end{encadre}
+
+\subsection{DAG et plan SQL dans la Spark UI}
+
+La jointure suivie de l'agrégation a été rejouée sur les données Silver de la Partie 3 (\chemin{tests/demo_part3_ui.py}, exécution adaptative désactivée pour lire le plan). Le DAG compte \textbf{deux stages} : le premier lit le Parquet, filtre, joint les 400 stations diffusées (\code{BroadcastExchange}) et agrège partiellement ; le second termine l'agrégation après le shuffle (\code{Exchange}, 3,9\,Ko). Les 48\,997 lignes lues deviennent 14\,880 trajets terminés.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth,trim=0 40 0 0,clip]{jalon1_p3_dag.png}
+\caption{Spark UI, Partie 3 : DAG et stages du job de jointure.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.45\textwidth,trim=0 960 520 0,clip]{jalon1_p3_sql.png}
+\caption{Onglet SQL : \code{BroadcastHashJoin} entre les trajets terminés et les stations.}
+\end{figure}
+
+\subsection{RDD, DataFrame et Dataset}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrp{9.5cm}@{}}
+\toprule
+\textbf{API} & \textbf{Temps} & \textbf{Remarque}\\
+\midrule
+RDD & 985\,ms & lambdas Python ligne par ligne, sans optimisation globale\\
+DataFrame & 581\,ms & Catalyst et Tungsten (exécution JVM, génération de code)\\
+Spark SQL & 477\,ms & même optimiseur que le DataFrame\\
+\bottomrule
+\end{tabular}
+\caption{Même calcul (chiffre d'affaires par ville), données en cache, meilleur de 3, résultats identiques.}
+\end{table}
+
+Un \textit{Dataset} typé (\code{Dataset[Trip]}, Scala ou Java) ajoute la vérification des types à la compilation avec les mêmes optimisations ; en PySpark il n'existe pas, un DataFrame étant un \code{Dataset[Row]}. Le RDD reste utile pour les données non structurées ; pour des données structurées comme les nôtres, DataFrame et SQL sont à privilégier. Ces temps viennent d'un petit cluster Docker et d'un volume modeste : seul l'ordre de grandeur est significatif.
+
+\subsection{Écriture Parquet dans MinIO}
+
+Les événements nettoyés (dédoublonnés), avec la colonne \code{trip_band}, sont écrits dans \code{s3a://lake/silver/trips_history/}, \textbf{partitionnés par \code{city}} : quatre dossiers \code{city=Casablanca}, \code{Marrakech}, \code{Rabat}, \code{Tanger} (48\,997 lignes relues, \chemin{reports/jalon1_minio_ls.txt}).
+
+% =====================================================================
+\section{Partie 4 : Structured Streaming depuis Kafka}
+
+\subsection{Mise en place}
+
+\code{pipeline/part4_streaming.py} lit le topic avec \code{readStream.format("kafka")} (1\,000 messages au plus par micro-batch, option \code{maxOffsetsPerTrigger}), convertit \code{value} avec \code{from_json} et le schéma explicite de la Partie 3, puis lance quatre requêtes en parallèle, chacune déclenchée toutes les 5 secondes.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{3.2cm}p{5.6cm}p{6.8cm}@{}}
+\toprule
+\textbf{Requête} & \textbf{Traitement} & \textbf{Sortie}\\
+\midrule
+\code{console_raw} & flux brut typé & console, mode \code{append}\\
+\code{bronze_raw} & JSON brut (clé, valeur, partition, offset) & fichiers JSON dans \code{bronze/trips_raw}, checkpoint dédié\\
+\code{counts_city_status} & événements par ville et statut & console, mode \code{complete}\\
+\code{wm_windows} & watermark 10 min, fenêtres de 10 min par ville & console, mode \code{update}\\
+\bottomrule
+\end{tabular}
+\caption{Requêtes de streaming de la Partie 4.}
+\end{table}
+
+\textbf{Résultat} (\chemin{reports/streaming_part4_console.txt}) : le producteur envoie 9\,000 événements à 150 par seconde ; les micro-batchs successifs (jusqu'à 1\,000 lignes chacun, jusqu'à 1\,300 lignes traitées par seconde) s'enchaînent dans la console et les JSON bruts arrivent dans le Bronze. En mode \code{complete}, le tableau se met à jour à chaque batch (par exemple Casablanca au 4\textsuperscript{e} batch : 521 \code{ENDED}, 578 \code{RESERVED}, 24 \code{FAULT_REPORTED}, 35 \code{CANCELLED}).
+
+\textbf{Exécution au débit du sujet.} \code{producer.py --mode kafka --rate 20} a ensuite publié 3\,000 événements dans un topic de démonstration (\chemin{tests/demo_part4_rate20.py}, \chemin{reports/streaming_part4_rate20.txt}), avec des checkpoints et un Bronze séparés. Latence mesurée entre l'écriture dans Kafka et le traitement par Spark, avec un déclenchement toutes les 5\,s : \textbf{médiane 4,11\,s, p95 8,04\,s, maximum 11,74\,s}. La première exécution, à 150 événements par seconde, sert de mesure de débit.
+
+\begin{encadre}[bleu]{Sortie du sink console : un micro-batch à 20 événements/s (extrait)}
+{\scriptsize\linespread{0.9}\selectfont
+\begin{verbatim}
+Batch: 3
+-------------------------------------------
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|trip_id   |vehicle_type|city      |status  |duration_s|price_mad|event_time         |partition|offset|
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+|T-00003295|BIKE        |Rabat     |RESERVED|NULL      |NULL     |2026-10-17 06:31:44|1        |54    |
+|T-00003295|BIKE        |Rabat     |UNLOCKED|NULL      |NULL     |2026-10-17 06:34:11|1        |55    |
+|T-00000710|EBIKE       |Casablanca|ENDED   |1299      |18.15    |2026-10-17 06:34:24|1        |56    |
+|T-00006204|EBIKE       |Marrakech |RESERVED|NULL      |NULL     |2026-10-17 06:39:35|1        |57    |
+|T-00006204|EBIKE       |Marrakech |UNLOCKED|NULL      |NULL     |2026-10-17 06:41:25|1        |58    |
++----------+------------+----------+--------+----------+---------+-------------------+---------+------+
+\end{verbatim}
+}
+\end{encadre}
+
+\subsection{Watermark et événements en retard}
+
+Le watermark est le plus grand \code{event_time} vu moins le retard toléré (10 minutes). Un événement dont la fenêtre se termine avant le watermark est ignoré et l'état de cette fenêtre est supprimé ; un événement plus ancien que le watermark mais dont la fenêtre est encore ouverte est accepté.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{5.2cm}p{3.1cm}p{7.3cm}@{}}
+\toprule
+\textbf{Événement} & \textbf{Fenêtre} & \textbf{Décision}\\
+\midrule
+après un événement à 12\string:00 & -- & watermark = 11\string:50\\
+11\string:45 (15 min de retard) & 11\string:40--11\string:50 & \textbf{écarté} : fenêtre déjà fermée (reste à 2 événements)\\
+11\string:55 (5 min de retard) & 11\string:50--12\string:00 & \textbf{accepté} : fenêtre encore ouverte\\
+\bottomrule
+\end{tabular}
+\caption{Test de watermark (\chemin{tests/check_watermark.py}, \chemin{reports/streaming_watermark_demo.txt}).}
+\end{table}
+
+En mode \code{append}, la fenêtre 11\string:40--11\string:50 est émise une seule fois avec 2 événements et la fenêtre 11\string:50--12\string:00 avec 1 événement ; le watermark observé passe de 11\string:34 à 11\string:50 puis 12\string:10.
+
+\textbf{Exemple tiré des données traitées.} À la ligne 16\,014 du flux rejoué, l'événement \code{RESERVED} du trajet \code{T-00007833} (Casablanca, \code{event_time} 07\string:42\string:27) arrive alors qu'un événement de 07\string:56\string:45 a déjà été lu : \textbf{14,3 minutes de retard}. Le watermark est alors à 07\string:46\string:45, après son \code{event_time} : l'événement est absent du Silver (48\,996 lignes pour 48\,997 événements uniques) mais reste dans le Bronze brut. Dans l'essai à 20 événements par seconde, aucun événement n'a été écarté (\code{numRowsDroppedByWatermark} = 0) : le watermark n'avance qu'entre deux micro-batchs, si bien qu'un événement en retard arrivé dans le même micro-batch est encore accepté, ce qui est l'explication probable. Le test construit ci-dessus isole le mécanisme.
+
+\subsection{Modèle, déclencheurs et modes de sortie}
+
+Structured Streaming voit un flux comme une \textit{table infinie} : la source (le topic \code{trips}) fournit les nouvelles lignes, les transformations s'écrivent comme sur un DataFrame statique et le sink (console, fichiers, Delta) reçoit le résultat. À chaque déclenchement, Spark exécute un micro-batch incrémental et enregistre les offsets traités dans le checkpoint.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{3.6cm}p{12cm}@{}}
+\toprule
+\textbf{Choix} & \textbf{Comportement et usage dans le projet}\\
+\midrule
+\code{processingTime="5 seconds"} & micro-batch toutes les 5 s : latence de l'ordre de la seconde, toutes les opérations, exactly-once. \textbf{Retenu} (agrégations, fenêtres, dédoublonnage).\\
+\code{continuous="1 second"} & mode expérimental, latence de l'ordre de la milliseconde, mais opérations simples seulement, sources et sinks limités, at-least-once. Non retenu.\\
+Mode \code{append} & seules les nouvelles lignes définitives ; une fenêtre n'est émise qu'une fois fermée par le watermark (flux brut, Silver, Gold).\\
+Mode \code{update} & lignes modifiées depuis le dernier batch : une fenêtre peut apparaître plusieurs fois.\\
+Mode \code{complete} & tableau entier réécrit à chaque batch, état jamais purgé : petits volumes seulement.\\
+\bottomrule
+\end{tabular}
+\caption{Déclencheurs et modes de sortie.}
+\end{table}
+
+% =====================================================================
+\section{Partie 5 : pipeline Bronze / Silver / Gold}
+
+\subsection{Traitement}
+
+\code{pipeline/medallion.py} applique \code{withWatermark("event_time", "10 minutes")} puis \code{dropDuplicatesWithinWatermark(["trip_id", "status"])}. C'est le \code{dropDuplicates} du sujet combiné au watermark, dans sa version qui purge l'état avec le watermark (avec le \code{dropDuplicates} classique, l'état grossit sans limite si la colonne de temps n'est pas dans la clé). L'enrichissement est une jointure \textit{stream-static} (diffusée) avec \code{stations.json} (quartier, type de zone de la station de départ) et la colonne \code{trip_band}. La couche \textbf{Silver} est un Parquet dans \code{silver/trips_clean}, partitionné par \code{city} et \code{date}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{4.1cm}p{5.5cm}p{3.9cm}r@{}}
+\toprule
+\textbf{Fenêtre} & \textbf{Calcul} & \textbf{Table Delta} & \textbf{Lignes}\\
+\midrule
+Tumbling 10 min (ville) & trajets terminés, CA, durée moyenne & \code{kpi_city_10min} & 12\,476\\
+Sliding 10 min, pas 5 min (ville) & taux de panne, taux d'annulation & \code{rates_city_sliding} & 24\,980\\
+Session, inactivité 5 min (utilisateur) & durée, trajets enchaînés & \code{user_sessions} & 31\,445\\
+\bottomrule
+\end{tabular}
+\caption{Fenêtres temporelles du Gold (\chemin{reports/pipeline_gold_evidence.txt}).}
+\end{table}
+
+\subsection{Résultats}
+
+Les 50\,000 événements sont traités par cinq requêtes en une exécution d'environ 8 minutes sur 4 CPU. Le \textbf{Silver} contient \textbf{48\,996 lignes sans aucun doublon} \code{(trip_id, status)} (Casablanca 17\,426, Marrakech 11\,896, Rabat 9\,890, Tanger 9\,784) : un événement de moins que les 48\,997 événements uniques du fichier, arrivé avec plus de 10 minutes de retard et écarté par le watermark.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Ville} & \textbf{Gold : trajets} & \textbf{Gold : CA (MAD)} & \textbf{Réf. batch : trajets} & \textbf{Réf. : CA (MAD)}\\
+\midrule
+Casablanca & 5\,267 & 75\,416,89 & 5\,268 & 75\,430,27\\
+Marrakech & 3\,618 & 51\,942,61 & 3\,619 & 51\,959,36\\
+Rabat & 3\,031 & 43\,473,12 & 3\,031 & 43\,473,12\\
+Tanger & 2\,962 & 42\,600,26 & 2\,962 & 42\,600,26\\
+\bottomrule
+\end{tabular}
+\caption{Gold (relu en batch) comparé à la référence du jalon 1.}
+\end{table}
+
+L'écart (2 trajets terminés sur 14\,880) correspond aux \code{ENDED} arrivés avec plus de 10 minutes de retard : c'est le compromis entre exactitude et état borné. \code{DESCRIBE HISTORY} de la table Gold affiche \textbf{56 versions} (0 à 55), toutes \code{STREAMING UPDATE}, une par micro-batch qui ferme au moins une fenêtre.
+
+\begin{encadre}[bleu]{DESCRIBE HISTORY de la table Gold (3 dernières versions)}
+{\scriptsize\linespread{0.9}\selectfont
+\begin{verbatim}
++-------+-------------------+----------------+----------------------------------------------------------------------+
+|version|          timestamp|       operation|                                                      operationMetrics|
++-------+-------------------+----------------+----------------------------------------------------------------------+
+|     55|2026-11-17 04:54:24|STREAMING UPDATE|{numRemovedFiles -> 0, numOutputRows -> 19, numOutputBytes -> 6052,...|
+|     54|2026-11-17 04:54:20|STREAMING UPDATE|{numRemovedFiles -> 0, numOutputRows -> 269, numOutputBytes -> 1147...|
+|     53|2026-11-17 04:54:14|STREAMING UPDATE|{numRemovedFiles -> 0, numOutputRows -> 295, numOutputBytes -> 1167...|
+\end{verbatim}
+}
+\end{encadre}
+
+\begin{encadre}[bleu]{mc ls -{}-recursive local/lake/ : fichiers par couche}
+{\scriptsize\linespread{0.9}\selectfont
+\begin{verbatim}
+bronze/trips_raw                   159 fichiers au total
+silver/trips_clean                 1063 fichiers au total
+gold/kpi_city_10min                160 fichiers au total
+gold/rates_city_sliding            154 fichiers au total
+gold/user_sessions                 154 fichiers au total
+\end{verbatim}
+}
+\end{encadre}
+
+\subsection{Arrêt et reprise par checkpoint}
+
+Le pipeline (Bronze, Silver, Gold tumbling) est arrêté après 10\,000 événements ; le producteur continue 2 minutes (6\,000 événements à 50 par seconde) ; puis le pipeline redémarre avec les \textbf{mêmes checkpoints} (\chemin{tests/check_pipeline_restart.py}, \chemin{reports/pipeline_restart_output.txt}).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{4cm}p{4cm}p{7.2cm}@{}}
+\toprule
+\textbf{Mesure} & \textbf{Avant l'arrêt} & \textbf{Après la reprise}\\
+\midrule
+Événements dans Kafka & 10\,000 & 16\,000 (offsets 5\,354 + 5\,370 + 5\,276)\\
+Bronze (JSON) & 10\,000, offsets distincts & 16\,000, offsets distincts : \textbf{aucune perte, aucun doublon}\\
+Silver & 9\,769, sans doublon & 15\,664, sans doublon\\
+Checkpoint Silver & batch 11 & batch 19 : offsets = fin du journal Kafka\\
+\code{queryId} & 498a5ee3\ldots{} (Bronze), 2cf7e643\ldots{} (Silver) & identiques : checkpoint réutilisé\\
+\bottomrule
+\end{tabular}
+\caption{Test d'arrêt et de reprise.}
+\end{table}
+
+\code{kafka-consumer-groups.sh --describe} (\chemin{reports/kafka_consumer_groups.txt}) : Spark ne s'enregistre pas comme groupe de consommateurs et garde ses offsets dans le dossier \code{offsets/} du checkpoint. Un groupe de contrôle (\code{pedali-consumers}) a lu tout le topic : \code{CURRENT-OFFSET} = \code{LOG-END-OFFSET} sur les trois partitions (16\,845 + 16\,691 + 16\,464 = 50\,000), lag 0, position à laquelle le checkpoint de Spark est arrivé en fin de traitement.
+
+\begin{encadre}[bleu]{kafka-consumer-groups.sh -{}-describe}
+{\scriptsize\linespread{0.9}\selectfont
+\begin{verbatim}
+GROUP            TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             
+pedali-consumers trips           2          16464           16464           0               
+pedali-consumers trips           1          16691           16691           0               
+pedali-consumers trips           0          16845           16845           0               
+\end{verbatim}
+}
+\end{encadre}
+
+\subsection{Exactly-once}
+
+L'effet « une seule fois » résulte de trois éléments. (1) \textbf{Source rejouable} : Kafka conserve les messages et Spark enregistre dans le checkpoint les offsets de chaque micro-batch avant de le traiter ; après une panne il relit exactement la même plage. (2) \textbf{Checkpoint} : offsets, état du dédoublonnage et des fenêtres sont restaurés au redémarrage. (3) \textbf{Sink idempotent ou transactionnel} : les sinks fichiers et Delta journalisent chaque batch (\code{_spark_metadata}, \code{_delta_log}), un batch rejoué est reconnu et n'est pas écrit deux fois. Un sink console n'offre pas cette garantie : il sert au debug. Les doublons at-least-once de Kafka sont compensés par \code{dropDuplicatesWithinWatermark}.
+
+% =====================================================================
+\section{Partie 6 : analyse de graphes}
+
+\subsection{Modèle du graphe et motifs GraphFrames}
+
+\chemin{graphframes/graph_analysis.py} lit \code{silver/trips_clean}. Les \textbf{sommets} sont les 400 stations (\code{id}, nom, ville, quartier, type de zone, capacité, coordonnées). Les \textbf{arêtes} \code{TRIP} sont les trajets \code{ENDED} agrégés par couple (départ, arrivée) avec nombre de trajets, durée et distance moyennes, et une variante par période (matin 6--10\,h, journée 10--17\,h, soir 17--6\,h, d'après l'heure de départ \code{event_time - duration_s}). Résultat : \textbf{400 sommets, 11\,484 arêtes} (12\,918 par période), 0 arête orpheline (contrôle \code{left_anti} et assertion), 0 boucle.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Ville} & \textbf{Sommets} & \textbf{Arêtes} & \textbf{Trajets}\\
+\midrule
+Casablanca & 100 & 3\,702 & 5\,268\\
+Marrakech & 100 & 2\,747 & 3\,619\\
+Rabat & 100 & 2\,528 & 3\,031\\
+Tanger & 100 & 2\,507 & 2\,962\\
+\bottomrule
+\end{tabular}
+\caption{Taille du graphe par ville.}
+\end{table}
+
+Motifs trouvés avec \code{find()} (arêtes d'au moins 3 trajets) : \textbf{29 allers-retours} (A$\to$B et B$\to$A) ; \textbf{12 boucles à trois stations} (A$\to$B$\to$C$\to$A), dont la première, \code{S-MAR-003} $\to$ \code{S-MAR-007} $\to$ \code{S-MAR-009} $\to$ \code{S-MAR-003}, totalise 164 trajets (61 + 57 + 46) contre 11 pour la suivante ; corridors les plus fréquentés : \code{S-MAR-003}$\to$\code{S-MAR-007} (61), \code{S-MAR-007}$\to$\code{S-MAR-009} (57), \code{S-MAR-009}$\to$\code{S-MAR-003} (46). \code{S-CAS-005} a 97 voisins sortants, 0 entrant, 343 départs et 0 arrivée.
+
+\begin{encadre}[bleu]{Sortie GraphFrames : motif des boucles à trois stations (extrait)}
+{\scriptsize\linespread{0.9}\selectfont
+\begin{verbatim}
+== Boucles a trois stations A->B->C->A (aretes >= 3) : 12 boucles ==
++---------+---------+---------+----------+---+---+---+-----+
+|a        |b        |c        |city      |a_b|b_c|c_a|total|
++---------+---------+---------+----------+---+---+---+-----+
+|S-MAR-003|S-MAR-007|S-MAR-009|Marrakech |61 |57 |46 |164  |
+|S-CAS-011|S-CAS-097|S-CAS-041|Casablanca|3  |4  |4  |11   |
+|S-CAS-011|S-CAS-097|S-CAS-029|Casablanca|3  |3  |5  |11   |
+\end{verbatim}
+}
+\end{encadre}
+
+\subsection{Soldes nets et flux pendulaires}
+
+Le solde net est (arrivées $-$ départs) par jour en moyenne sur 30 jours, rapporté à la capacité.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Type de zone} & \textbf{Matin} & \textbf{Journée} & \textbf{Soir}\\
+\midrule
+résidentiel & $-50{,}3$ & $-0{,}9$ & $+44{,}1$\\
+centre d'affaires & $+51{,}4$ & $+2{,}2$ & $-42{,}2$\\
+tourisme & $-2{,}7$ & $-4{,}4$ & $-3{,}7$\\
+autres (gare, plage, commercial, université) & \multicolumn{3}{c}{entre $-0{,}8$ et $+1{,}7$}\\
+\bottomrule
+\end{tabular}
+\caption{Solde net moyen par jour, par type de zone et par période.}
+\end{table}
+
+\subsection{GraphX et comparaison avec GraphFrames}
+
+\chemin{graphx/GraphAnalysis.scala} (lancé par \chemin{scripts/run_graphx.sh}) lit les mêmes tables Parquet (\code{gold/graph_export}), associe à chaque station un \code{VertexId} numérique unique, construit \code{Graph(verticesRDD, edgesRDD)} et calcule \code{degrees}, \code{pageRank}, \code{connectedComponents} et \code{ShortestPaths} vers la gare principale de chaque ville (\code{S-CAS-066}, \code{S-MAR-014}, \code{S-RAB-095}, \code{S-TAN-082}). Résultats : \textbf{4 composantes connexes} de 100 stations, soit les 4 villes (aucun trajet entre villes) ; les 400 stations atteignent la gare de leur ville en 1,69 saut en moyenne (maximum 2).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{3.6cm}p{5.5cm}p{6.5cm}@{}}
+\toprule
+\textbf{Sur le même graphe} & \textbf{GraphFrames (PySpark)} & \textbf{GraphX (Scala)}\\
+\midrule
+Degrés & 399/399 stations identiques & \code{S-CAS-005} absente : \code{inDegrees} ignore les sommets sans arête entrante\\
+PageRank non pondéré & 10 itérations, 7,1 s & tolérance \code{1e-4}, 12,6 s ; corrélation 1,0000, top 10 identique, écart max 0,0001\\
+PageRank pondéré par les trajets & non disponible & 30 itérations, 2,8 s (\code{aggregateMessages})\\
+Autres calculs & motifs : 3,6 s ; préparation et comptages : 52 s & composantes 0,6 s ; plus courts chemins 0,4 s ; degrés 0,6 s\\
+Style d'API & DataFrames, \code{find()} déclaratif, intégration SQL & RDD, Pregel / \code{aggregateMessages}\\
+\bottomrule
+\end{tabular}
+\caption{Comparaison GraphFrames / GraphX (\chemin{reports/graph_comparison.txt}).}
+\end{table}
+
+\begin{encadre}[bleu]{Sortie GraphX : PageRank pondéré, 5 premières stations}
+{\scriptsize\linespread{0.9}\selectfont
+\begin{verbatim}
+== PageRank pondere par le nombre de trajets : 10 premieres stations ==
+S-MAR-064  Marrakech   centre_affaires  pondere=1.853 non pondere=1.560
+S-MAR-007  Marrakech   tourisme         pondere=1.831 non pondere=1.014
+S-RAB-072  Rabat       centre_affaires  pondere=1.827 non pondere=1.641
+S-CAS-084  Casablanca  centre_affaires  pondere=1.822 non pondere=1.500
+S-MAR-009  Marrakech   tourisme         pondere=1.816 non pondere=0.950
+\end{verbatim}
+}
+\end{encadre}
+
+\textbf{Ce que mesure la centralité.} Le degré mesure l'activité d'une station ; le PageRank pondéré son attractivité (beaucoup de trajets arrivent depuis des stations elles-mêmes importantes). Ces mesures ignorent la capacité, le temps et le sens métier du déséquilibre : une station qui émet beaucoup mais reçoit peu a un PageRank modeste alors qu'elle est la plus critique pour le rééquilibrage, d'où l'usage conjoint du solde net. Le PageRank pondéré place en tête des centres d'affaires (\code{S-MAR-064}, \code{S-MAR-007}, \code{S-RAB-072}) et les stations de la boucle touristique, alors que \code{S-CAS-005} est classée \textbf{400\textsuperscript{e} sur 400} : elle émet 343 trajets et n'en reçoit aucun.
+
+\subsection{Rééquilibrage et scénarios injectés}
+
+Quatre critères explicites, appliqués par \chemin{graphframes/graph_analysis.py} :
+\begin{enumerate}
+\item \textbf{solde net journalier} rapporté à la capacité : alerte à 30\,\%, urgence à 50\,\% ;
+\item \textbf{solde net d'une période} (matin, journée, soir), toujours rapporté à la capacité : pointe à 10\,\% ;
+\item \textbf{PageRank} : une station parmi les 10 premières de sa ville est prioritaire ;
+\item \textbf{corridor} : signalé si la station touche un corridor d'au moins 30 trajets.
+\end{enumerate}
+Le seuil de période est plus bas que le seuil journalier parce que le solde d'une période, ramené à une journée, ne dépasse jamais 28,4\,\% de la capacité sur ces données : à 30\,\%, aucun déséquilibre de pointe ne serait détecté. La quantité à déplacer est répartie sur les stations de la même ville les plus proches ayant le solde opposé. Le programme propose \textbf{78 transferts} au total, résumés ici par station et par moment. Les lignes sont des vues différentes du même déséquilibre : elles ne s'additionnent pas.
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lllrrrll@{}}
+\toprule
+\textbf{Moment} & \textbf{Station} & \textbf{Action} & \textbf{Ratio} & \textbf{Véh./j} & \textbf{Couples} & \textbf{Couple le plus proche} & \textbf{PR / corr.}\\
+\midrule
+jour & \code{S-CAS-005} & réapprovisionner & 76,2\,\% & 11,4 & 30 & \code{S-CAS-084} $\to$ (1,61\,km) & 100 / 12\\
+matin & \code{S-CAS-005} & réapprovisionner & 22,4\,\% & 3,4 & 5 & \code{S-CAS-020} $\to$ (1,39\,km) & 100 / 12\\
+matin & \code{S-CAS-078} & délester & 16,3\,\% & 1,6 & 5 & $\to$ \code{S-CAS-018} (0,49\,km) & 10 / 5\\
+matin & \code{S-CAS-074} & délester & 10,7\,\% & 1,1 & 3 & $\to$ \code{S-CAS-052} (0,91\,km) & 20 / 6\\
+journée & \code{S-CAS-005} & réapprovisionner & 28,4\,\% & 4,3 & 21 & \code{S-CAS-070} $\to$ (0,44\,km) & 100 / 12\\
+soir & \code{S-CAS-005} & réapprovisionner & 25,3\,\% & 3,8 & 10 & \code{S-CAS-082} $\to$ (0,38\,km) & 100 / 12\\
+soir & \code{S-CAS-074} & réapprovisionner & 18,7\,\% & 1,9 & 4 & \code{S-CAS-056} $\to$ (1,40\,km) & 20 / 6\\
+\bottomrule
+\end{tabular}
+\caption{Stations à rééquilibrer (PR : rang PageRank dans la ville ; corr. : trajets du plus gros corridor touché).}
+\end{table}
+
+\code{S-CAS-005} reste la seule urgence journalière ($-11{,}43$ véhicules par jour, 76\,\% de ses 15 bornes). Les stations voisines n'ont chacune qu'un petit excédent, d'où le nombre élevé de couples : une tournée réelle regrouperait ces collectes. \code{S-CAS-078}, dixième au PageRank de Casablanca, est prioritaire pour le délestage du matin. \code{S-CAS-074} est à délester le matin et à réapprovisionner le soir, ce qui reflète le flux pendulaire. Aucune station signalée ne touche un corridor d'au moins 30 trajets : seuls les trois corridors de la boucle de Marrakech dépassent ce seuil. En solde journalier, aucune station n'atteint 30\,\% en excédent (maximum 11\,\%).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{3.3cm}p{10.4cm}c@{}}
+\toprule
+\textbf{Scénario injecté} & \textbf{Indicateur qui le retrouve} & \textbf{Retrouvé}\\
+\midrule
+Station qui se vide & \code{S-CAS-005} : solde $-11{,}43$/jour (76\,\%), 343 départs, 0 arrivée, recommandation « urgence » & \ok\\
+Boucle touristique & boucle n°1 \code{S-MAR-003}$\to$\code{S-MAR-007}$\to$\code{S-MAR-009} : 164 trajets, 3 stations de tourisme & \ok\\
+Flux pendulaires & résidentiel $-50{,}3$ le matin et $+44{,}1$ le soir ; centre d'affaires $+51{,}4$ le matin et $-42{,}2$ le soir & \ok\\
+Véhicule en panne & \code{V-SC-0666} : 33 \code{FAULT_REPORTED} contre 3 au maximum pour les autres & \ok\\
+\bottomrule
+\end{tabular}
+\caption{Les quatre scénarios injectés par le producteur, retrouvés séparément.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{jalon2_reseau_marrakech.png}\hfill
+\includegraphics[width=0.48\textwidth]{jalon2_reseau_casablanca.png}
+\caption{Réseaux de Marrakech (boucle touristique en gros traits) et de Casablanca (\code{S-CAS-005} entourée, éventail de départs). Taille du sommet = PageRank GraphX pondéré, épaisseur de l'arête = nombre de trajets, couleur = solde net.}
+\end{figure}
+
+Les résultats sont exportés en Parquet dans \code{s3a://lake/gold/graph_analysis/} (partitionné par \code{city} et \code{result_type} : degrés, PageRank, composantes, plus courts chemins, corridors, allers-retours, boucles, soldes nets, recommandations ; 4\,318 lignes) et les tables du graphe dans \code{gold/graph_export/}.
+
+% =====================================================================
+\section{Bilan, limites et perspectives}
+
+\subsection{Ce qui a été réalisé}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{2.2cm}p{13.4cm}@{}}
+\toprule
+\textbf{Jalon} & \textbf{Livrables et preuves}\\
+\midrule
+Jalon 1 & cluster Spark (1 Master, 2 Workers) et MinIO ; calculs RDD validés contre le Python pur ; DataFrames, SQL et UDF ; export Parquet partitionné par ville ; analyse des plans avec \code{explain(True)} ; comparaison RDD, DataFrame et SQL (\chemin{reports/jalon1_*.txt}, \chemin{docs/rapport_jalon1.pdf})\\
+Jalon 2 & streaming Kafka avec watermark ; pipeline Bronze, Silver, Gold en Delta avec fenêtres tumbling, glissantes et de session ; reprise sans perte ni doublon ; GraphFrames et GraphX ; recommandation de rééquilibrage (\chemin{reports/}, \chemin{docs/rapport_jalon2.pdf})\\
+\bottomrule
+\end{tabular}
+\caption{Synthèse des deux jalons.}
+\end{table}
+
+\subsection{Limites}
+\begin{itemize}
+\item Données \textbf{générées} d'après le sujet : les chiffres sont à rejouer avec le \code{producer.py} et le \code{stations.json} officiels (les scripts se rejouent tels quels si les champs sont identiques).
+\item Les preuves du sink console, de \code{DESCRIBE HISTORY}, de \code{mc ls} et de \code{kafka-consumer-groups} sont des sorties texte reproduites en encadrés dans les parties concernées, pas des captures d'écran.
+\item Il n'y a pas d'interface de tableau de bord : les indicateurs sont mis à disposition dans les tables Gold (Delta et Parquet).
+\item Le cluster de test n'a que \textbf{4 CPU} : le test de reprise porte sur Bronze, Silver et Gold tumbling ; les fenêtres glissantes et de session sont démontrées dans une exécution complète séparée.
+\item Le Gold ne contient que les fenêtres fermées par le watermark ; les événements arrivés avec plus de 10 minutes de retard sont écartés (1 en Silver, 2 trajets terminés en Gold).
+\item La soutenance de 10 minutes (démonstration du streaming et des graphes) reste à préparer à partir de ce rapport.
+\end{itemize}
+
+\subsection{Perspectives}
+Rejouer l'ensemble avec les fichiers officiels de l'enseignante, tester sur un cluster plus large, puis préparer la soutenance avec la démonstration du streaming et des cartes du réseau.
+
+% =====================================================================
+\section*{Conclusion générale}
+\addcontentsline{toc}{section}{Conclusion générale}
+
+Ce mini projet livre une chaîne Big Data complète pour un service de mobilité partagée. Le \textbf{jalon 1} montre comment Spark traite l'historique en batch : les RDD donnent un contrôle fin et un lineage explicite, tandis que DataFrames et SQL profitent de l'optimiseur Catalyst (BroadcastHashJoin, élagage des colonnes) et s'exécutent plus vite que les RDD (581 ms et 477 ms contre 985 ms pour le même calcul).
+
+Le \textbf{jalon 2} ajoute le temps réel : Kafka et Structured Streaming ingèrent le flux, le watermark borne l'état et écarte les retards excessifs, les checkpoints garantissent une reprise \textbf{sans perte ni doublon} (16\,000 événements, offsets distincts), et le Gold reste à 2 trajets près de la référence batch. L'analyse de graphes retrouve séparément les quatre scénarios injectés et recommande un rééquilibrage concret : réapprovisionner \code{S-CAS-005}, en commençant par \code{S-CAS-084}, et suivre les pointes de \code{S-CAS-074} et \code{S-CAS-078}.
+
+\renewcommand{\refname}{Bibliographie}
+\addcontentsline{toc}{section}{Bibliographie}
+\begin{thebibliography}{9}\footnotesize
+\bibitem{spark} M. Zaharia et al., \textit{Resilient Distributed Datasets: A Fault-Tolerant Abstraction for In-Memory Cluster Computing}, NSDI, 2012.
+\bibitem{sql} M. Armbrust et al., \textit{Spark SQL: Relational Data Processing in Spark}, SIGMOD, 2015.
+\bibitem{ss} M. Armbrust et al., \textit{Structured Streaming: A Declarative API for Real-Time Applications in Apache Spark}, SIGMOD, 2018.
+\bibitem{delta} M. Armbrust et al., \textit{Delta Lake: High-Performance ACID Table Storage over Cloud Object Stores}, PVLDB 13(12), 2020.
+\bibitem{kafka} J. Kreps, N. Narkhede, J. Rao, \textit{Kafka: a Distributed Messaging System for Log Processing}, NetDB, 2011.
+\bibitem{gx} J. Gonzalez et al., \textit{GraphX: Graph Processing in a Distributed Dataflow Framework}, OSDI, 2014.
+\bibitem{gf} A. Dave et al., \textit{GraphFrames: An Integrated API for Mixing Graph and Relational Queries}, GRADES, 2016.
+\bibitem{doc} Apache Software Foundation, \textit{Apache Spark 3.5.3 Documentation}, \url{https://spark.apache.org/docs/3.5.3/}.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,17 @@
+docker/.env
+.ipynb_checkpoints/
+__pycache__/
+*.parquet
+spark-warehouse/
+data/trips_history.jsonl
+
+# Fichiers générés par LaTeX
+docs/rapport/build/
+docs/rapport/*.aux
+docs/rapport/*.log
+docs/rapport/*.out
+docs/rapport/*.toc
+docs/rapport/*.synctex.gz
+
+# PDF compiles dans docs/rapport/ : la version rendue est copiee dans docs/rapport_*.pdf
+docs/rapport/*.pdf

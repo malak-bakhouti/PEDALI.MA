@@ -1,0 +1,58 @@
+== Degres : 399/399 stations identiques entre GraphFrames et GraphX
+   stations absentes cote GraphX (inDegrees ignore les sommets sans arete entrante) : ['S-CAS-005'] -> degres GraphFrames [(0, 97)]
+
+== PageRank non pondere : correlation GraphFrames / GraphX = 1.0000 (Spearman 1.0000), ecart absolu max = 0.0001
+   top 10 communs : 10/10
+   top 5 GraphFrames : ['S-RAB-072', 'S-MAR-064', 'S-CAS-027', 'S-CAS-084', 'S-MAR-015']
+   top 5 GraphX non pondere : ['S-RAB-072', 'S-MAR-064', 'S-CAS-027', 'S-CAS-084', 'S-MAR-015']
+   top 5 GraphX pondere par les trajets : ['S-MAR-064', 'S-MAR-007', 'S-RAB-072', 'S-CAS-084', 'S-MAR-009']
+   rang de S-CAS-005 (la station qui se vide) : pondere 400/400, non pondere 400
+
+== Composantes connexes GraphX : 4 composantes de [100, 100, 100, 100] stations = les villes ['Casablanca', 'Marrakech', 'Rabat', 'Tanger']
+== Plus courts chemins : 400 couples (station, gare de reference) atteignables ; sauts moyen 1.69, max 2
+
+== Scenarios injectes
+1. Station qui se vide : S-CAS-005 solde net -11.43/jour = 76% de sa capacite (15 bornes) -> RETROUVE
+   transfert camion : S-CAS-084->S-CAS-005 (0.63 vehicules/jour, urgence, a 1.61 km)
+   transfert camion : S-CAS-025->S-CAS-005 (0.40 vehicules/jour, urgence, a 2.31 km)
+   transfert camion : S-CAS-062->S-CAS-005 (0.13 vehicules/jour, urgence, a 3.6 km)
+   transfert camion : S-CAS-029->S-CAS-005 (0.33 vehicules/jour, urgence, a 3.78 km)
+   transfert camion : S-CAS-038->S-CAS-005 (0.10 vehicules/jour, urgence, a 3.9 km)
+   transfert camion : S-CAS-021->S-CAS-005 (0.13 vehicules/jour, urgence, a 3.92 km)
+   transfert camion : S-CAS-031->S-CAS-005 (0.70 vehicules/jour, urgence, a 3.94 km)
+   transfert camion : S-CAS-060->S-CAS-005 (0.20 vehicules/jour, urgence, a 4.32 km)
+   transfert camion : S-CAS-078->S-CAS-005 (1.10 vehicules/jour, urgence, a 4.36 km)
+   transfert camion : S-CAS-007->S-CAS-005 (0.40 vehicules/jour, urgence, a 4.5 km)
+   transfert camion : S-CAS-086->S-CAS-005 (0.17 vehicules/jour, urgence, a 4.69 km)
+   transfert camion : S-CAS-099->S-CAS-005 (0.23 vehicules/jour, urgence, a 4.76 km)
+   transfert camion : S-CAS-033->S-CAS-005 (0.87 vehicules/jour, urgence, a 4.86 km)
+   transfert camion : S-CAS-017->S-CAS-005 (0.30 vehicules/jour, urgence, a 4.93 km)
+   transfert camion : S-CAS-053->S-CAS-005 (0.37 vehicules/jour, urgence, a 4.99 km)
+   transfert camion : S-CAS-096->S-CAS-005 (0.17 vehicules/jour, urgence, a 5.0 km)
+   transfert camion : S-CAS-014->S-CAS-005 (0.17 vehicules/jour, urgence, a 5.1 km)
+   transfert camion : S-CAS-019->S-CAS-005 (0.77 vehicules/jour, urgence, a 5.15 km)
+   transfert camion : S-CAS-001->S-CAS-005 (0.33 vehicules/jour, urgence, a 5.51 km)
+   transfert camion : S-CAS-067->S-CAS-005 (0.40 vehicules/jour, urgence, a 5.52 km)
+   transfert camion : S-CAS-008->S-CAS-005 (0.40 vehicules/jour, urgence, a 5.67 km)
+   transfert camion : S-CAS-016->S-CAS-005 (0.13 vehicules/jour, urgence, a 5.68 km)
+   transfert camion : S-CAS-058->S-CAS-005 (0.20 vehicules/jour, urgence, a 5.71 km)
+   transfert camion : S-CAS-027->S-CAS-005 (0.53 vehicules/jour, urgence, a 5.82 km)
+   transfert camion : S-CAS-087->S-CAS-005 (0.43 vehicules/jour, urgence, a 5.85 km)
+   transfert camion : S-CAS-011->S-CAS-005 (0.30 vehicules/jour, urgence, a 5.96 km)
+   transfert camion : S-CAS-004->S-CAS-005 (0.97 vehicules/jour, urgence, a 5.99 km)
+   transfert camion : S-CAS-040->S-CAS-005 (0.30 vehicules/jour, urgence, a 6.04 km)
+   transfert camion : S-CAS-046->S-CAS-005 (0.13 vehicules/jour, urgence, a 6.06 km)
+   transfert camion : S-CAS-063->S-CAS-005 (0.14 vehicules/jour, urgence, a 6.07 km)
+2. Boucle touristique : boucle n°1 = S-MAR-003->S-MAR-007->S-MAR-009->S-MAR-003 (164 trajets) ; les 3 stations sont de type tourisme a Marrakech -> RETROUVE
+   corridors n°1-3 : [('S-MAR-003->S-MAR-007', 61), ('S-MAR-007->S-MAR-009', 57), ('S-MAR-009->S-MAR-003', 46)]
+3. Flux pendulaires : solde net journalier par type de zone (voir graphframes_output.txt) : residentiel negatif le matin / positif le soir, centre d'affaires l'inverse -> RETROUVE
+4. Vehicule en panne (signalements FAULT_REPORTED par vehicule) :
++----------+-----+
+|vehicle_id|count|
++----------+-----+
+| V-SC-0666|   33|
+| V-BK-0337|    3|
+| V-BK-0688|    3|
++----------+-----+
+only showing top 3 rows
+

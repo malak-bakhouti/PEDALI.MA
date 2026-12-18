@@ -1,0 +1,52 @@
+# Partie 5 : test d'arret / reprise (tests/check_pipeline_restart.py) - requetes bronze_raw, silver, gold_10min
+=== PHASE 1 : 10000 evenements, pipeline demarre ===
+[producteur] evenements 0..10000 a 2000 evt/s
+   ... phase 1 : offsets lus {'bronze_raw': None, 'silver': None, 'gold_10min': None} / 10000
+   ... phase 1 : offsets lus {'bronze_raw': 998, 'silver': None, 'gold_10min': None} / 10000
+   ... phase 1 : offsets lus {'bronze_raw': 2994, 'silver': 998, 'gold_10min': None} / 10000
+   ... phase 1 : offsets lus {'bronze_raw': 5990, 'silver': 2994, 'gold_10min': 998} / 10000
+   ... phase 1 : offsets lus {'bronze_raw': 7987, 'silver': 2994, 'gold_10min': 998} / 10000
+   ... phase 1 : offsets lus {'bronze_raw': 9984, 'silver': 4991, 'gold_10min': 1996} / 10000
+   ... phase 1 : offsets lus {'bronze_raw': 10000, 'silver': 7987, 'gold_10min': 3993} / 10000
+   ... phase 1 : offsets lus {'bronze_raw': 10000, 'silver': 9984, 'gold_10min': 5990} / 10000
+   ... phase 1 : offsets lus {'bronze_raw': 10000, 'silver': 10000, 'gold_10min': 6988} / 10000
+   ... phase 1 : offsets lus {'bronze_raw': 10000, 'silver': 10000, 'gold_10min': 8985} / 10000
+   ... phase 1 : offsets lus {'bronze_raw': 10000, 'silver': 10000, 'gold_10min': 9984} / 10000
+   ... phase 1 : offsets lus {'bronze_raw': 10000, 'silver': 10000, 'gold_10min': 10000} / 10000
+[avant arret] comptages {'bronze': 10000, 'bronze_distincts': 10000, 'silver': 9769, 'silver_distincts': 9769}
+[avant arret] checkpoint silver batch 11 offsets {2: 3262, 1: 3309, 0: 3429}
+=== ARRET du pipeline (requetes et SparkSession arretees) ===
+=== PHASE 2 : le producteur continue pendant l'arret (6000 evt a 50/s) ===
+[producteur] evenements 10000..16000 a 50 evt/s
+=== PHASE 3 : redemarrage avec les memes checkpoints ===
+   ... phase 3 : offsets lus {'bronze_raw': 11996, 'silver': None, 'gold_10min': None} / 16000
+   ... phase 3 : offsets lus {'bronze_raw': 13993, 'silver': 10998, 'gold_10min': None} / 16000
+   ... phase 3 : offsets lus {'bronze_raw': 13993, 'silver': 11996, 'gold_10min': None} / 16000
+   ... phase 3 : offsets lus {'bronze_raw': 16000, 'silver': 13993, 'gold_10min': 10998} / 16000
+   ... phase 3 : offsets lus {'bronze_raw': 16000, 'silver': 15989, 'gold_10min': 11996} / 16000
+   ... phase 3 : offsets lus {'bronze_raw': 16000, 'silver': 16000, 'gold_10min': 12994} / 16000
+   ... phase 3 : offsets lus {'bronze_raw': 16000, 'silver': 16000, 'gold_10min': 15989} / 16000
+   ... phase 3 : offsets lus {'bronze_raw': 16000, 'silver': 16000, 'gold_10min': 16000} / 16000
+[apres reprise] comptages {'bronze': 16000, 'bronze_distincts': 16000, 'silver': 15664, 'silver_distincts': 15664}
+[apres reprise] checkpoint silver batch 19 offsets {2: 5276, 1: 5370, 0: 5354}
+[kafka] fin du journal par partition {1: 5370, 0: 5354, 2: 5276} (total 16000)
+[queryId] avant {'bronze_raw': '498a5ee3-0456-4baf-a12f-0a0ba7e7dfc3', 'silver': '2cf7e643-8efe-433c-b638-cbc2c6974d41', 'gold_10min': 'acb422b7-d45b-478c-ad59-ed1cb61cb0db'}
+[queryId] apres {'bronze_raw': '498a5ee3-0456-4baf-a12f-0a0ba7e7dfc3', 'silver': '2cf7e643-8efe-433c-b638-cbc2c6974d41', 'gold_10min': 'acb422b7-d45b-478c-ad59-ed1cb61cb0db'}
+[gold] kpi_city_10min : 3937 fenetres ; DESCRIBE HISTORY :
++-------+-------------------+----------------+
+|version|timestamp          |operation       |
++-------+-------------------+----------------+
+|19     |2026-11-17 04:44:03|STREAMING UPDATE|
+|18     |2026-11-17 04:43:59|STREAMING UPDATE|
+|17     |2026-11-17 04:43:53|STREAMING UPDATE|
+|16     |2026-11-17 04:43:49|STREAMING UPDATE|
+|15     |2026-11-17 04:43:43|STREAMING UPDATE|
+|14     |2026-11-17 04:43:37|STREAMING UPDATE|
+|13     |2026-11-17 04:43:31|STREAMING UPDATE|
+|12     |2026-11-17 04:43:22|STREAMING UPDATE|
+|11     |2026-11-17 04:39:59|STREAMING UPDATE|
+|10     |2026-11-17 04:39:51|STREAMING UPDATE|
++-------+-------------------+----------------+
+only showing top 10 rows
+RESULTAT : OK - reprise aux offsets du checkpoint, Bronze 16000 = Kafka 16000, Silver 15664 lignes sans doublon (ecart avec les evenements : doublons et retards > watermark ecartes)
+FIN

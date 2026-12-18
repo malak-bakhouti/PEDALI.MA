@@ -1,0 +1,3 @@
+Silver : 48996 couples (trip_id, status)
+ecarte : ligne 16014 T-00007833 RESERVED Casablanca event_time=2026-10-26 07:42:27 ; plus recent deja lu=2026-10-26 07:56:45 ; retard=14.3 min
+fichier : 48997 couples uniques
