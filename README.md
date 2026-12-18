@@ -174,7 +174,8 @@ streamlit run dashboard/app.py
 ```
 
 In the sidebar, the `local` source reads the files in `data/`. The `minio` source reads the Silver layer and the graph
-results from the data lake; it uses the `S3_ENDPOINT`, `S3_ACCESS_KEY` and `S3_SECRET_KEY` variables of `docker/.env`.
+results from the data lake. It needs the Docker cluster to be running and the pipeline (`pipeline/medallion.py`,
+`graphframes/graph_analysis.py`) to have been run; the MinIO user, password and port are read from `docker/.env`.
 
 ## Future work
 

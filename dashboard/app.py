@@ -3,6 +3,7 @@
 Deux sources de donnees :
   - local : data/trips_history.jsonl et data/stations.json (apres python producer/producer.py --mode file --n 50000)
   - minio : couche Silver (s3a://lake/silver/trips_clean) et resultats des graphes (s3a://lake/gold/graph_analysis)
+    identifiants et port lus dans docker/.env (MINIO_ROOT_USER, MINIO_ROOT_PASSWORD, MINIO_API_PORT)
 
 Usage : streamlit run dashboard/app.py
 """
@@ -21,12 +22,49 @@ CITIES = ["Casablanca", "Marrakech", "Rabat", "Tanger"]
 st.set_page_config(page_title="PEDALI.MA", layout="wide")
 
 
-def s3_options():
+def docker_env():
+    values = {}
+    path = ROOT / "docker" / ".env"
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                key, value = line.split("=", 1)
+                values[key.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+def s3_config():
+    env = docker_env()
+    port = env.get("MINIO_API_PORT", "9000")
     return {
-        "key": os.environ.get("S3_ACCESS_KEY", ""),
-        "secret": os.environ.get("S3_SECRET_KEY", ""),
-        "client_kwargs": {"endpoint_url": os.environ.get("S3_ENDPOINT", "http://localhost:9000")},
+        "endpoint": os.environ.get("S3_ENDPOINT", f"http://localhost:{port}"),
+        "key": os.environ.get("S3_ACCESS_KEY", env.get("MINIO_ROOT_USER", "")),
+        "secret": os.environ.get("S3_SECRET_KEY", env.get("MINIO_ROOT_PASSWORD", "")),
     }
+
+
+def s3_options():
+    c = s3_config()
+    return {"key": c["key"], "secret": c["secret"], "client_kwargs": {"endpoint_url": c["endpoint"]}}
+
+
+def minio_help(error):
+    c = s3_config()
+    text = str(error)
+    if not c["key"]:
+        return ("Identifiants MinIO introuvables : creer docker/.env a partir de docker/.env.example "
+                "(MINIO_ROOT_USER, MINIO_ROOT_PASSWORD).")
+    if "connect" in text.lower() or "endpoint" in text.lower():
+        return (f"MinIO ne repond pas sur {c['endpoint']}. Lancer d'abord le cluster :\n\n"
+                "cd docker && docker compose -f docker-compose.yml -f docker-compose.storage.yml up -d\n\n"
+                "Si le port MinIO n'est pas 9000, le definir dans docker/.env (MINIO_API_PORT).")
+    if isinstance(error, FileNotFoundError) or "not found" in text.lower() or "nosuchkey" in text.lower() or "no such" in text.lower() or "does not exist" in text.lower():
+        return ("La couche Silver n'existe pas encore dans MinIO. Executer d'abord le pipeline :\n\n"
+                "python pipeline/medallion.py --seconds 300 (dans Jupyter, avec le producteur Kafka)")
+    if "access denied" in text.lower() or "signature" in text.lower() or "invalidaccesskey" in text.lower():
+        return "MinIO refuse les identifiants : verifier MINIO_ROOT_USER et MINIO_ROOT_PASSWORD dans docker/.env."
+    return "Verifier que le cluster Docker tourne et que la couche Silver a ete creee par pipeline/medallion.py."
 
 
 @st.cache_data
@@ -95,7 +133,10 @@ try:
     trips = load_trips(source)
 except Exception as e:
     st.error(f"Impossible de lire les donnees ({source}) : {e}")
-    st.info("En local, generer d'abord les donnees : python producer/producer.py --mode file --n 50000")
+    if source == "minio":
+        st.info(minio_help(e))
+    else:
+        st.info("Generer d'abord les donnees : python producer/producer.py --mode file --n 50000")
     st.stop()
 
 stations = load_stations()
@@ -137,6 +178,10 @@ with activity:
     st.subheader("Trajets termines par jour")
     by_day = ended.assign(jour=ended["event_time"].dt.date).pivot_table(
         index="jour", columns="city", values="trip_id", aggfunc="count").fillna(0)
+    totals = by_day.sum(axis=1)
+    if len(by_day) > 2 and totals.iloc[-1] < 0.5 * totals.median():
+        by_day = by_day.iloc[:-1]
+        st.caption("Le dernier jour, incomplet dans les donnees, n'est pas affiche.")
     st.line_chart(by_day)
 
     st.subheader("Top 10 des stations de depart")
