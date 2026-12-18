@@ -157,6 +157,37 @@ bash scripts/run_graphx_complements.sh             # GraphX (Scala) in spark-she
 
 The program output, comments and reports are in French.
 
+## Dashboard
+
+A Streamlit dashboard shows the main indicators: revenue and events per city, activity by hour and by day,
+a map of the stations coloured by net balance, the stations to rebalance with the nearest stations that can send
+vehicles, and the vehicles with the most breakdowns.
+
+![Dashboard overview](screenshots/dashboard_overview.png)
+
+![Rebalancing tab](screenshots/dashboard_rebalancing.png)
+
+```bash
+pip install -r dashboard/requirements.txt
+python producer/producer.py --mode file --n 50000     # local data: data/trips_history.jsonl
+streamlit run dashboard/app.py
+```
+
+In the sidebar, the `local` source reads the files in `data/`. The `minio` source reads the Silver layer and the graph
+results from the data lake; it uses the `S3_ENDPOINT`, `S3_ACCESS_KEY` and `S3_SECRET_KEY` variables of `docker/.env`.
+
+## Future work
+
+| Idea | What it adds |
+|---|---|
+| Real-time rebalancing alerts | Compute the net balance inside the streaming pipeline and raise an alert as soon as a station drops below a threshold |
+| Demand forecasting with Spark MLlib | Predict demand per station and per hour, to rebalance before a station is empty |
+| Breakdown prediction | Classify vehicles at risk from their history (the faulty vehicle V-SC-0666 shows the data allows it) |
+| Truck route optimisation | Order the rebalancing stops with a travelling salesman heuristic (simulated annealing, tabu search) |
+| More realistic data | Replay the project with the official producer and stations, real OpenStreetMap coordinates, weather and public holidays |
+| Scaling up | Test with millions of events on a larger cluster, deploy on Kubernetes or in the cloud, schedule batch jobs with Airflow |
+| Data quality | Automatic checks before the Silver layer (negative price, zero duration, unknown station) with Great Expectations |
+
 ## Evidence (`reports/` folder)
 
 | Deliverable | File |
